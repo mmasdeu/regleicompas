@@ -8,3 +8,12 @@
 .feedback.ok .tool-symbol{color:inherit}
 .feedback:empty{position:absolute;width:1px;height:1px;padding:0;margin:0;overflow:hidden;clip-path:inset(50%)}
 .actions{justify-content:flex-start}
+#practice{border-top:1px solid var(--line);margin-top:12px;padding-top:8px}
+#practice p,#practice label{font-size:.875rem;line-height:1.45}
+#practice label{display:block;font-weight:700;margin-bottom:4px}
+#practice select{font:inherit;font-size:.875rem;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:8px;width:100%;min-height:44px;padding:.4rem}
+#practice button{font-size:.88rem;margin:0 4px 5px 0}
+#practiceInfo{overflow-wrap:anywhere}
+#angleInput{margin-top:.75rem;color:var(--ink);font-weight:650;font-size:.94rem}
+#arcAngle{width:7rem;min-height:42px;border:1px solid var(--line);border-radius:8px;padding:.4rem;font:inherit;color:inherit;background:#fff}
+#arcAngle:focus-visible,#practice select:focus-visible{outline:3px solid #6c63ff;outline-offset:3px}
