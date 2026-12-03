@@ -1,5 +1,14 @@
 'use strict';
 const W=720,H=510, EPS=1e-5;
+const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
+const boardView=(zoom,x=0,y=0)=>{
+ const scale=clamp(zoom,1,4),w=W/scale,h=H/scale;
+ return {zoom:scale,x:clamp(x,0,W-w),y:clamp(y,0,H-h),w,h};
+};
+const boardZoom=(view,zoom)=>{
+ const next=boardView(zoom);
+ return boardView(next.zoom,view.x+(view.w-next.w)/2,view.y+(view.h-next.h)/2);
+};
 const pt=(x,y,n='')=>({x,y,n,k:'p'});
 const v=(a,b)=>pt(b.x-a.x,b.y-a.y);
 const add=(a,b)=>pt(a.x+b.x,a.y+b.y);
@@ -144,11 +153,11 @@ construct('Arc capaç de 90°','Construeix la circumferència de diàmetre AB. C
  'Troba el punt mitjà de l’AB amb l’eina Punt mitjà.',
  'Traça la circumferència centrada en aquest punt, passant per A. Per Tales, qualsevol punt de l’arc diferent d’A i B veu el segment sota un angle recte.'
 ],()=>{const [a,b]=AB();return fixed([a,b,seg(a,b,'AB')],[diameter(a,b)]);}),
-construct('Tres parts iguals','Marca els dos punts que divideixen AB en tres parts iguals. A, U₁, U₂ i U₃ són equidistants consecutivament sobre la línia auxiliar.','thirds',[
- 'Uneix l’última marca U₃ amb l’extrem B amb una recta.',
- 'Traça paral·leles a aquesta recta passant per U₁ i per U₂.',
- 'Marca on aquestes paral·leles tallen AB. Pel teorema de Tales, els tres trossos del segment tenen la mateixa longitud.'
-],()=>{const a=G(185,356,'A'),b=G(560,330,'B'),p=G(222,292,'U₁'),q=G(259,228,'U₂'),r=G(296,164,'U₃');return fixed([a,b,p,q,r,seg(a,b,'AB'),seg(a,r,'aux')],trisect(a,b));}),
+construct('Tres parts iguals','Marca els dos punts que divideixen AB en tres parts iguals. Comença posant un punt lliure fora de la recta AB i traça la teva pròpia auxiliar.','thirds',[
+ 'Posa un punt lliure U₁ a prop d’A, però no sobre la recta AB. Traça la recta AU₁. Tria una distància prou curta perquè hi càpiguen les tres marques.',
+ 'Centra el compàs en U₁, fes-lo passar per A i marca l’altre tall amb l’auxiliar. Això dona U₂. Repeteix: centra’l en U₂ i fes-lo passar per U₁ per trobar U₃.',
+ 'Uneix U₃ amb B. Traça una paral·lela a aquesta recta per U₁ i una altra per U₂. Marca on tallen AB.'
+],()=>{const a=G(185,356,'A'),b=G(560,330,'B');const ab=seg(a,b,'AB');return {...fixed([a,b,ab],trisect(a,b)),freePointLine:ab};}),
 construct('Circumferència circumscrita','Construeix la circumferència que passa pels tres vèrtexs del triangle ABC.','circum',[
  'Construeix les mediatrius de dos costats diferents.',
  'Marca’n el punt de tall. És el circumcentre i és equidistant dels tres vèrtexs.',
@@ -391,7 +400,7 @@ const arcLesson=construct('Arc capaç de 60°','Construeix la circumferència qu
  'El centre ha d’estar a la mateixa distància d’A i B. Traça la mediatriu d’AB i marca on talla la perpendicular.',
  'Traça la circumferència d’aquest centre que passa per A. En completar el repte, es ressaltarà només l’arc buscat.'
 ],()=>{const a=G(253,295,'A'),b=G(469,295,'B'),ab=seg(a,b,'AB'),t=ray(a,-60,'t'),arc=angleArc(a,b,60);return {...picks([a,b,ab,t],cir(arc.c,arc.r)),illustration:arc};});
-if(typeof document==='undefined'){module.exports={T,levels,pt,line,cir,seg,dist,mid,med,perp,para,bis,meet,same,diameter,triCenters,eqThird,trisect,tang,radical,parab,angleArc,arcLesson,practiceBoards};}
+if(typeof document==='undefined'){module.exports={T,levels,pt,line,cir,seg,dist,mid,med,perp,para,bis,meet,same,diameter,triCenters,eqThird,trisect,tang,radical,parab,angleArc,arcLesson,practiceBoards,boardView,boardZoom};}
 else {
 const $=id=>document.getElementById(id);
 const on=(id,fn)=>$(id).addEventListener('click',fn);
@@ -402,6 +411,7 @@ const saved=readSave();
 let unlocked=Number.isInteger(saved.unlocked)?Math.min(levels.length,Math.max(0,saved.unlocked)):0;
 let stage=Math.min(unlocked,Number.isInteger(saved.stage)?Math.max(0,saved.stage):unlocked), state, objects, active, picked, marks, hintNo, done, history, seq;
 let sessions={};
+let view=boardView(1),panMode=false,drag=null,keyboardPoint=null;
 let courseStage=stage;
 const practiceIds=Object.keys(practiceBoards);
 const arcStage=levels.length+1;
@@ -419,16 +429,16 @@ const completedPractice=new Set(Array.isArray(saved.practice)?saved.practice.fil
 const free=()=>stage===levels.length;
 let selectedPractice=String(saved.selectedPractice||practiceIds[0]||'');
 function persist(){try{localStorage.setItem(key,JSON.stringify({unlocked,stage:courseStage,earnedArc,practice:[...completedPractice],selectedPractice}));}catch{/* File views and private tabs can disable storage. */}}
-T.point=tool('Punt lliure','',['Toca una posició del tauler per posar-hi un punt.'],()=>[]);
+T.point=tool('Punt lliure','',['Toca el tauler per posar un punt. Amb el teclat, enfoca el tauler, mou el cursor amb les fletxes i prem Retorn.'],()=>[]);
 const chapter=i=>i<5?'Fonaments':i<12?'Polígons i llocs geomètrics':i<15?'Tangències i potència':'Còniques';
 const activeTools=()=>{
  const limit=inArcLesson()?8:Math.min(unlocked,stage);
  const earned=levels.slice(0,limit).map(l=>l.reward);
- return [...base,...earned,...(earnedArc&&stage>=8&&!inArcLesson()?['arc']:[]),...(free()?['point']:[])];
+ return [...base,...earned,...(earnedArc&&stage>=8&&!inArcLesson()?['arc']:[]),...(free()||state.freePointLine?['point']:[])];
 };
 function valid(o){return o&&(o.k==='p'? Number.isFinite(o.x)&&Number.isFinite(o.y):(o.k==='c'||o.k==='a')?Number.isFinite(o.r)&&o.r>EPS&&Number.isFinite(o.c.x)&&Number.isFinite(o.c.y):isLine(o)&&Number.isFinite(dist(o.a,o.b))&&dist(o.a,o.b)>EPS);}
 function fresh(){return free()?{given:[G(253,280,'A'),G(468,247,'B')],need:0}:current().make();}
-function addInitial(){state=fresh();seq=0;objects=state.given.map(o=>({...o,id:++seq,initial:true}));history=[];picked=[];marks=[];hintNo=0;done=false;active=stage===0?'circle':free()?'point':'line';}
+function addInitial(){state=fresh();seq=0;objects=state.given.map(o=>({...o,id:++seq,initial:true}));history=[];picked=[];marks=[];hintNo=0;done=false;active=stage===0?'circle':free()||state.freePointLine?'point':'line';}
 function status(s='',ok=false){
  const f=$('feedback');f.textContent=s;f.classList.toggle('ok',ok);
  if(ok&&!inPractice())f.prepend(toolSymbol(current().reward));
@@ -441,7 +451,7 @@ function go(i,move=false){
  const old=sessions[i]; if(old){({state,objects,history,seq,hintNo,active,marks,done}=old);picked=[];}else addInitial();
  if(!inPractice()&&!inArcLesson())courseStage=stage;
  else if(inPractice())selectedPractice=practiceId();
- persist();showLevel();if(move){$('title').setAttribute('tabindex','-1');$('title').focus({preventScroll:true});$('title').scrollIntoView({block:'nearest'});}
+ resetView();persist();showLevel();if(move){$('title').setAttribute('tabindex','-1');$('title').focus({preventScroll:true});$('title').scrollIntoView({block:'nearest'});}
 }
 function showLevel(){
  const l=current();const info=inPractice()?catalog.find(row=>row.id===l.id):null;
@@ -482,6 +492,27 @@ function renderBoard(){
   g.append(node('circle',{cx:o.x,cy:o.y,r:o.initial?7:6.5,class:classes(o,'point')}));
   g.append(node('text',{x:o.x>W-50?o.x-34:o.x+9,y:o.y<24?o.y+23:o.y-11,class:'ptlabel'+(o.initial?' starttext':'')},o.n));
  }
+ if(keyboardPoint&&active==='point'&&!panMode&&!done){
+  const {x,y}=keyboardPoint,r=7/view.zoom;
+  g.append(node('path',{d:'M'+(x-r)+' '+y+'h'+(2*r)+' M'+x+' '+(y-r)+'v'+(2*r),class:'keyboard-marker'}));
+ }
+}
+function updateViewport(){
+ const svg=$('plane');
+ svg.setAttribute('viewBox',[view.x,view.y,view.w,view.h].join(' '));
+ svg.classList.toggle('panning',panMode);
+ $('zoomValue').textContent=Math.round(view.zoom*100)+'%';
+ $('zoomIn').disabled=view.zoom>=4;
+ $('zoomOut').disabled=view.zoom<=1;
+ $('zoomReset').disabled=view.zoom<=1;
+ $('pan').disabled=view.zoom<=1;
+ $('pan').setAttribute('aria-pressed',String(panMode));
+}
+function resetView(){view=boardView(1);panMode=false;drag=null;keyboardPoint=null;updateViewport();}
+function changeZoom(factor){
+ view=boardZoom(view,view.zoom*factor);
+ if(view.zoom===1){panMode=false;drag=null;}
+ keyboardPoint=null;updateViewport();renderBoard();
 }
 function renderRoute(){
  $('progress').value=unlocked;$('progress').max=levels.length;$('progressLabel').textContent=unlocked+' / '+levels.length+' superats';
@@ -532,10 +563,10 @@ function renderControls(){
  if(!free()){const list=document.createElement('ol');for(const h of current().hints.slice(0,hintNo)){const li=document.createElement('li');li.textContent=h;list.append(li);}$('hints').replaceChildren(list);$('hint').disabled=done||hintNo>=current().hints.length;}
 }
 function render(full=true){if(full){renderRoute();renderPractice();}renderBoard();renderControls();}
-function choose(k){if(done||!activeTools().includes(k))return;const keep=document.activeElement?.id==='tool-'+k;active=k;picked=[];status();render(false);if(keep)$('tool-'+k)?.focus();}
+function choose(k){if(done||!activeTools().includes(k))return;const keep=document.activeElement?.id==='tool-'+k;active=k;picked=[];keyboardPoint=null;panMode=false;drag=null;updateViewport();status();render(false);if(keep)$('tool-'+k)?.focus();}
 function create(out){
  const start=objects.length;
- for(const o of out){if(!valid(o)||objects.some(a=>same(a,o)))continue;objects.push({...o,n:nextName(o),id:++seq,initial:false});}
+ for(const o of out){if(!valid(o)||objects.some(a=>same(a,o)))continue;objects.push({...o,n:o.freeSeed?'U₁':nextName(o),id:++seq,initial:false});}
  if(objects.length>start){history.push(objects.length-start);return true;}
  return false;
 }
@@ -558,16 +589,56 @@ function select(o){if(done)return;const t=T[active],need=t.types[picked.length];
  if(stay){const target=$('obj-'+o.id)||$('objects').querySelector('button')||$('objectDetails').querySelector('summary');target?.focus();}
 }
 function geomDist(o,p){if(o.k==='p')return dist(o,p);if(o.k==='c'||o.k==='a'){const radial=unit(v(o.c,p));if(o.k==='c'||(radial&&onArc(o,add(o.c,mul(radial,o.r)))))return Math.abs(dist(o.c,p)-o.r);return Math.min(dist(p,o.a),dist(p,o.b));}const d=norm(o),u=dot(v(o.a,p),d);return o.k==='s'?dist(p,add(o.a,mul(d,Math.max(0,Math.min(dist(o.a,o.b),u))))):ld(o,p);}
-$('plane').addEventListener('click',e=>{
- if(done)return;const svg=$('plane');const m=svg.getScreenCTM();if(!m)return;const q=svg.createSVGPoint();q.x=e.clientX;q.y=e.clientY;const p=q.matrixTransform(m.inverse());if(p.x<0||p.x>W||p.y<0||p.y>H)return;
- if(active==='point'){create([pt(p.x,p.y)]);status();render(false);return;}
+function placePoint(p){
+ if(state.freePointLine){
+  if(objects.some(o=>o.freeSeed)){status('Ja has posat U₁. Desfés aquest punt o reinicia el repte per triar-ne un altre.');return;}
+  if(ld(state.freePointLine,p)<6){status('Tria un punt fora de la recta AB.');return;}
+ }
+ const onLevel=Boolean(state.freePointLine);
+ if(!create([{...pt(p.x,p.y),freeSeed:onLevel}])){status('Ja hi ha un punt en aquesta posició.');return;}
+ if(onLevel)active='line';
+ keyboardPoint=null;status();render(false);
+}
+const plane=$('plane');
+plane.addEventListener('click',e=>{
+ if(done||panMode)return;const svg=$('plane');const m=svg.getScreenCTM();if(!m)return;const q=svg.createSVGPoint();q.x=e.clientX;q.y=e.clientY;const p=q.matrixTransform(m.inverse());if(p.x<0||p.x>W||p.y<0||p.y>H)return;
+ if(active==='point'){placePoint(p);return;}
  const k=T[active].types[picked.length],tol=(k==='p'?19:13)/Math.abs(m.a);
  const cand=objects.filter(o=>accept(o,k)&&!picked.includes(o.id)).map(o=>[o,geomDist(o,p)]).sort((a,b)=>a[1]-b[1]);
  if(cand.length&&cand[0][1]<=tol)select(cand[0][0]);
  else status(k==='p'?'Toca un punt marcat al tauler o selecciona’l per nom.':'Toca a prop d’un traç del tipus indicat o selecciona’l per nom.');
 });
+on('zoomIn',()=>changeZoom(Math.SQRT2));
+on('zoomOut',()=>changeZoom(1/Math.SQRT2));
+on('zoomReset',()=>{resetView();renderBoard();});
+on('pan',()=>{if(view.zoom<=1)return;panMode=!panMode;drag=null;keyboardPoint=null;updateViewport();renderBoard();});
+plane.addEventListener('pointerdown',e=>{
+ if(!panMode||!e.isPrimary||e.button!==0)return;
+ const m=plane.getScreenCTM();if(!m)return;
+ drag={id:e.pointerId,x:e.clientX,y:e.clientY,view,scaleX:m.a,scaleY:m.d};
+ plane.setPointerCapture(e.pointerId);
+});
+plane.addEventListener('pointermove',e=>{
+ if(!drag||drag.id!==e.pointerId)return;
+ view=boardView(view.zoom,drag.view.x-(e.clientX-drag.x)/drag.scaleX,drag.view.y-(e.clientY-drag.y)/drag.scaleY);
+ updateViewport();
+});
+for(const event of ['pointerup','pointercancel','lostpointercapture'])plane.addEventListener(event,e=>{if(drag?.id===e.pointerId)drag=null;});
+plane.addEventListener('keydown',e=>{
+ const direction={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+ if(panMode&&direction){
+  e.preventDefault();view=boardView(view.zoom,view.x+direction[0]*view.w/10,view.y+direction[1]*view.h/10);updateViewport();return;
+ }
+ if(panMode||active!=='point'||done)return;
+ const center=pt(view.x+view.w/2,view.y+view.h/2);
+ if(e.key==='Enter'||e.key===' '){e.preventDefault();placePoint(keyboardPoint||center);return;}
+ if(!direction)return;
+ e.preventDefault();const p=keyboardPoint||center,step=(e.shiftKey?30:8)/view.zoom;
+ keyboardPoint=pt(clamp(p.x+direction[0]*step,view.x,view.x+view.w),clamp(p.y+direction[1]*step,view.y,view.y+view.h));
+ renderBoard();
+});
 on('undo',()=>{if(done)return;status();if(picked.length)picked.pop();else if(history.length){objects.splice(-history.pop());updateCompletion();}render(false);});
-on('restart',()=>{addInitial();showLevel();});
+on('restart',()=>{addInitial();resetView();showLevel();});
 on('hint',()=>{if(free()||done)return;hintNo=Math.min(current().hints.length,hintNo+1);renderControls();});
 function updateCompletion(){
  if(done||free())return false;

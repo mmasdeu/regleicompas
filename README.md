@@ -46,3 +46,9 @@ Proves de construccions, fitxes de pràctica i de l'arc capaç:
 
     node tests/constructions.cjs
     node tests/practice.cjs
+
+## Punt lliure i zoom del tauler
+
+Al repte **Tres parts iguals**, parteixes només d'AB. Col·loca U₁ fora de la recta AB i prou a prop d'A perquè hi càpiguen les tres marques del compàs. La recta auxiliar i les marques les construeixes tu.
+
+Els controls **−** i **+** ajusten el zoom. Amb **Mou el tauler**, pots arrossegar la vista sense dibuixar; torna a prémer el botó o tria una eina per reprendre el traçat. **Vista inicial** recupera l'enquadrament complet. Amb el focus al tauler, les fletxes desplacen la vista en mode de moviment; amb **Punt lliure**, mouen el cursor i **Retorn** col·loca el punt.

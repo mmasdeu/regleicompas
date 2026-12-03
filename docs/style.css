@@ -17,3 +17,11 @@
 #angleInput{margin-top:.75rem;color:var(--ink);font-weight:650;font-size:.94rem}
 #arcAngle{width:7rem;min-height:42px;border:1px solid var(--line);border-radius:8px;padding:.4rem;font:inherit;color:inherit;background:#fff}
 #arcAngle:focus-visible,#practice select:focus-visible{outline:3px solid #6c63ff;outline-offset:3px}
+.zoom-bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 12px;border-top:1px solid var(--line);background:#f0f5f8}
+.zoom-bar button{min-width:42px;font-size:.84rem}
+.zoom-bar output{min-width:4ch;text-align:center;font-size:.85rem;font-variant-numeric:tabular-nums}
+.zoom-bar [aria-pressed=true]{background:#e5edff;border-color:#345adc;color:#183dab}
+#plane:focus-visible{outline:3px solid #6c63ff;outline-offset:-3px}
+#plane.panning{cursor:grab;touch-action:none}
+#plane.panning:active{cursor:grabbing}
+.keyboard-marker{fill:none;stroke:#8b4e00;stroke-width:2;vector-effect:non-scaling-stroke;pointer-events:none}
