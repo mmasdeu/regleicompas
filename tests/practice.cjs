@@ -52,3 +52,21 @@ const lesson=arcLesson.make(),[la,lb,,tangent]=lesson.given;
 const [center]=meet(med(la,lb),perp(tangent,la));
 assert.equal(lesson.check([cir(center,Math.hypot(center.x-la.x,center.y-la.y))]).length,lesson.need);
 assert.equal(arcLesson.reward,'arc');
+const { sourceAngles }=require('../docs/game.js');
+const O=pt(300,250),U=pt(410,250),V=pt(355,250-55*Math.sqrt(3));
+const r=line(O,U),slant=line(O,V);
+const degs=(a,b,taps)=>sourceAngles(a,b,taps).map(x=>Math.round(x.deg));
+assert.deepEqual(degs(r,slant),[60,120],'Two intersecting lines have supplementary angles');
+assert.deepEqual(degs(r,slant,[{point:U,deadZone:10},{point:V,deadZone:10}]),[60]);
+assert.deepEqual(degs(r,slant,[{point:pt(180,250),deadZone:10},{point:V,deadZone:10}]),[120]);
+assert.deepEqual(degs(seg(U,O),seg(V,O)),[60],'Segment endpoints constrain the choice');
+assert.deepEqual(degs(seg(O,U),seg(O,pt(240,150))),[121],'An obtuse angle made of segments is not replaced by its supplement');
+assert.deepEqual(degs(seg(pt(320,250),U),seg(pt(310,233),V)),[],'Non-intersecting segments do not form an angle');
+assert.deepEqual(degs(r,line(pt(200,280),pt(400,280))),[]);
+for(const id of ['p02-09','p18-01']){
+ const given=practiceBoards[id].make().given;
+ const guides=given.filter(g=>g.n==='α₁'||g.n==='α₂');
+ assert.equal(guides.length,2);
+ assert.deepEqual(degs(...guides),[id==='p02-09'?45:60]);
+}
+console.log('Mostres d’angle i selecció 60° / 120° verificades.');

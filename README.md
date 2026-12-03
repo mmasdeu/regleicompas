@@ -38,7 +38,7 @@ Amb Node.js, executa des de l'arrel:
 
 L'apartat **Pràctica** inclou les 49 fitxes del dossier *exercicisgeometria.pdf*. Hi ha 39 taulers jugables i 10 fitxes encara sense tauler; d'aquestes, vuit són figures compostes i dues tenen dades contradictòries o duplicades. Les fitxes indiquen les eines i el nivell recomanat. El progrés de pràctica es desa a banda i no desbloqueja eines.
 
-El repte de 90° continua donant **Cercle de diàmetre**. El repte separat de 60° dona **Arc capaç**, que dibuixa un arc per a qualsevol angle entre 0° i 180° (exclosos). Inverteix l'ordre dels extrems per triar l'altre costat. L'eina **Intersecció** només compta els punts del traç de l'arc, no els de la resta del cercle.
+El repte de 90° continua donant **Cercle de diàmetre**. El repte separat de 60° dona **Arc capaç**. Toca els dos costats d’un angle dibuixat amb rectes o segments, allunyant-te una mica del vèrtex. Tria després els dos extrems del segment on vols aplicar-lo. Si la selecció per nom deixa dos angles possibles, tria entre l’angle i el seu suplement. El sector ressaltat indica quin s’ha copiat: no s’han d’introduir graus. Inverteix l’ordre dels extrems per triar l’altre costat. L'eina **Intersecció** només compta els punts del traç de l'arc, no els de la resta del cercle.
 
 Les fitxes adaptades fan servir textos i taulers propis; no inclouen les pàgines escanejades ni les làmines de resolució. En algunes versions guiades es donen els traços angulars directament.
 

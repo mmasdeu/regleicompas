@@ -52,6 +52,27 @@ function meet(a,b) {
  if(a.k==='c'&&b.k==='c'){const d=dist(a.c,b.c);if(d<EPS||d>a.r+b.r+EPS||d<Math.abs(a.r-b.r)-EPS)return [];const n=unit(v(a.c,b.c)),u=(a.r*a.r-b.r*b.r+d*d)/(2*d),m=add(a.c,mul(n,u)),h=Math.sqrt(Math.max(0,a.r*a.r-u*u));return h<EPS?[m]:[add(m,mul(ort(n),h)),add(m,mul(ort(n),-h))];}
  return [];
 }
+// Segments contribute only the rays they actually draw from the common vertex.
+function sourceAngles(a,b,taps=[]){
+ if(!isLine(a)||!isLine(b))return [];
+ const [origin]=meet(a,b);
+ if(!origin)return [];
+ function rays(trace,tap){
+  const u=norm(trace);
+  let signs=trace.k==='l'?[-1,1]:[-1,1].filter(sign=>[trace.a,trace.b].some(p=>sign*dot(v(origin,p),u)>EPS));
+  if(tap){
+   const projection=dot(v(origin,tap.point),u);
+   if(Math.abs(projection)>tap.deadZone&&signs.includes(Math.sign(projection)))signs=[Math.sign(projection)];
+  }
+  return signs.map(sign=>mul(u,sign));
+ }
+ const options=[];
+ for(const u of rays(a,taps[0]))for(const w of rays(b,taps[1])){
+  const deg=Math.atan2(Math.abs(cross(u,w)),dot(u,w))*180/Math.PI;
+  if(deg>EPS&&deg<180-EPS&&!options.some(o=>near(o.deg,deg)))options.push({deg,origin,u,w});
+ }
+ return options.sort((a,b)=>a.deg-b.deg);
+}
 const first=(a,b)=>meet(asLine(a),asLine(b))[0];
 const triCenters=(a,b,c,ins)=>ins?first(bis(a,b,c),bis(b,a,c)):first(med(a,b),med(b,c));
 const diameter=(a,b)=>cir(mid(a,b),dist(a,b)/2);
@@ -84,7 +105,12 @@ const T={
  ell:tool('Punts d’el·lipse','ppppp',['Tria el primer focus.','Tria el segon focus.','Tria l’extrem inicial de la longitud total.','Tria el punt que divideix la longitud.','Tria l’extrem final de la longitud.'],(f,g,a,b,c)=>dist(a,b)+dist(b,c)-dist(a,c)<EPS?meet(cir(f,dist(a,b)),cir(g,dist(b,c))):[])
 };
 // Distinct symbols for each tool: [result, auxiliary lines, marked points].
-T.arc=tool('Arc capaç','pp',['Escriu l’angle i tria el primer extrem.','Tria el segon extrem. Inverteix l’ordre per canviar el costat.'],(a,b,deg)=>[angleArc(a,b,deg)]);
+T.arc=tool('Arc capaç','llpp',[
+ 'Toca un costat de l’angle, al costat del vèrtex que vols copiar.',
+ 'Toca l’altre costat de l’angle.',
+ 'Tria el primer extrem del segment.',
+ 'Tria el segon extrem. Inverteix l’ordre dels extrems per canviar el costat de l’arc.'
+],(a,b,source)=>[angleArc(a,b,source.deg)]);
 const symbols={
  arc:['M3 17a10 10 0 0 1 18 0','M3 17h18M3 17l9-7 9 7',[[3,17],[21,17],[12,10]]],
  line:['M3 19 21 5','',[[8,15],[16,9]]],
@@ -228,6 +254,10 @@ const samples=(...values)=>values.flatMap(([label,length],i)=>{
 });
 const az=(p,deg)=>add(p,mul(pt(Math.cos(deg*Math.PI/180),-Math.sin(deg*Math.PI/180)),100));
 const ray=(p,deg,n)=>line(p,az(p,deg),n);
+function angleSample(deg){
+ const v0=G(608,142,'Vα'),a=add(v0,mul(norm(ray(v0,0)),76)),b=add(v0,mul(norm(ray(v0,deg)),76));
+ return [v0,seg(v0,a,'α₁'),seg(v0,b,'α₂')];
+}
 const pTriangle=(variant=0)=>variant===1?[G(174,245,'A'),G(380,228,'B'),G(458,106,'C')]:[G(178,349,'A'),G(525,347,'B'),G(300,144,'C')];
 practice('p01-01',2,'Traça les tres mitjanes del triangle i marca el baricentre.',[
  'Troba el punt mitjà de cada costat.',
@@ -321,11 +351,11 @@ practice('p02-07',4,'Donats BC=5 cm, altura des d’A=2,5 cm i mitjana des de C=
 ],()=>{const c=G(270,368,'C'),b=G(490,368,'B'),h=G(270,258,'H'),r=seg(b,c,'BC'),m=mid(c,h);
 const as=meet(para(r,m),cir(c,132)).map(p=>add(b,mul(v(b,p),2))).filter(inside);
 return either([b,c,h,r,seg(c,h,'h'),...samples(['m',132])],as.map(a=>[seg(a,b),seg(a,c)]));});
-practice('p02-09',8,'Construeix un triangle amb BC=5 cm, mitjana d’A=4,5 cm i angle A=45°. Tria A per sobre de BC.',[
+practice('p02-09',8,'Construeix un triangle amb BC=5 cm, mitjana d’A=4,5 cm i angle A igual a la mostra α de 45°. Tria A per sobre de BC.',[
  'Marca el punt mitjà de BC i copia-hi la longitud de la mitjana.',
- 'Traça l’arc capaç de 45° de B a C i interseca’l amb la circumferència de la mitjana.'
+ 'Amb Arc capaç tria els dos costats de la mostra α i després B i C. Interseca l’arc amb la circumferència de la mitjana.'
 ],()=>{const b=G(246,364,'B'),c=G(446,364,'C'),r=seg(b,c,'BC'),arc=arcCarrier(b,c,45),as=meet(arc,cir(mid(b,c),180)).filter(p=>p.y<b.y&&inside(p));
-return either([b,c,r,...samples(['m',180])],as.map(a=>[seg(a,b),seg(a,c)]));});
+return either([b,c,r,...samples(['m',180]),...angleSample(45)],as.map(a=>[seg(a,b),seg(a,c)]));});
 practice('p02-10',8,'Construeix un triangle amb BC=5 cm i altures des d’A i B de 4 i 4,5 cm, respectivament. H dona la primera altura.',[
  'La recta CA és tangent al cercle de centre B i radi 4,5 cm. Des de C, pots trobar els punts de tangència amb el cercle de diàmetre BC.',
  'Traça la paral·lela a BC per H i usa una de les dues tangents per trobar A.'
@@ -358,10 +388,10 @@ practice('p16-03',8,'Construeix un triangle isòsceles de base AB=60 mm i inradi
  'Troba les tangents des d’A i B amb els cercles de diàmetre AI i BI. No facis servir la base com a costat nou.'
 ],()=>{const a=G(228,359,'A'),b=G(492,359,'B'),d=G(439,293,'D'),ab=seg(a,b,'AB'),o=pt(mid(a,b).x,d.y),c=cir(o,66);
 const ls=[a,b].map(p=>tang(c,p).find(l=>!sameLine(l,ab))),u=first(...ls);return picks([a,b,d,ab,...samples(['r',66])],seg(a,u),seg(b,u),c);});
-practice('p18-01',8,'Construeix un triangle amb BC=60 mm, altura des d’A de 40 mm i angle A=60°. Es dona H a la cota de l’altura.',[
+practice('p18-01',8,'Construeix un triangle amb BC=60 mm, altura des d’A de 40 mm i angle A igual a la mostra α de 60°. Es dona H a la cota de l’altura.',[
  'Traça la paral·lela a BC per H.',
- 'Dibuixa l’arc capaç de 60° de B a C. Tria un tall amb la paral·lela i dibuixa els costats.'
-],()=>{const b=G(218,360,'B'),c=G(498,360,'C'),h=G(400,173.33333333333334,'H'),r=seg(b,c,'BC'),arc=arcCarrier(b,c,60),as=meet(para(r,h),arc).filter(inside);return either([b,c,h,r],as.map(a=>[seg(a,b),seg(a,c)]));});
+ 'Amb Arc capaç tria els dos costats de la mostra α i després B i C. Tria un tall amb la paral·lela i dibuixa els costats.'
+],()=>{const b=G(218,360,'B'),c=G(498,360,'C'),h=G(400,173.33333333333334,'H'),r=seg(b,c,'BC'),arc=arcCarrier(b,c,60),as=meet(para(r,h),arc).filter(inside);return either([b,c,h,r,...angleSample(60)],as.map(a=>[seg(a,b),seg(a,c)]));});
 practice('p18-02',8,'Construeix el triangle amb AB=50 mm, C=60° i altura des d’A de 40 mm. El vèrtex C ha de quedar a dalt; es dona l’arc capaç.',[
  'Construeix el cercle de centre A i radi 40 mm. BC n’ha de ser una tangent des de B.',
  'Usa el cercle de diàmetre AB per trobar el contacte. Interseca la recta tangent amb l’arc capaç.'
@@ -400,7 +430,7 @@ const arcLesson=construct('Arc capaç de 60°','Construeix la circumferència qu
  'El centre ha d’estar a la mateixa distància d’A i B. Traça la mediatriu d’AB i marca on talla la perpendicular.',
  'Traça la circumferència d’aquest centre que passa per A. En completar el repte, es ressaltarà només l’arc buscat.'
 ],()=>{const a=G(253,295,'A'),b=G(469,295,'B'),ab=seg(a,b,'AB'),t=ray(a,-60,'t'),arc=angleArc(a,b,60);return {...picks([a,b,ab,t],cir(arc.c,arc.r)),illustration:arc};});
-if(typeof document==='undefined'){module.exports={T,levels,pt,line,cir,seg,dist,mid,med,perp,para,bis,meet,same,diameter,triCenters,eqThird,trisect,tang,radical,parab,angleArc,arcLesson,practiceBoards,boardView,boardZoom};}
+if(typeof document==='undefined'){module.exports={T,levels,pt,line,cir,seg,dist,mid,med,perp,para,bis,meet,same,diameter,triCenters,eqThird,trisect,tang,radical,parab,angleArc,sourceAngles,arcLesson,practiceBoards,boardView,boardZoom};}
 else {
 const $=id=>document.getElementById(id);
 const on=(id,fn)=>$(id).addEventListener('click',fn);
@@ -412,6 +442,9 @@ let unlocked=Number.isInteger(saved.unlocked)?Math.min(levels.length,Math.max(0,
 let stage=Math.min(unlocked,Number.isInteger(saved.stage)?Math.max(0,saved.stage):unlocked), state, objects, active, picked, marks, hintNo, done, history, seq;
 let sessions={};
 let view=boardView(1),panMode=false,drag=null,keyboardPoint=null;
+let arcHits=[],arcChoices=[],arcSource=null,arcPreview=null;
+function resetArc(){arcHits=[];arcChoices=[];arcSource=null;arcPreview=null;}
+const angleLabel=deg=>new Intl.NumberFormat('ca',{maximumFractionDigits:2}).format(deg)+'°';
 let courseStage=stage;
 const practiceIds=Object.keys(practiceBoards);
 const arcStage=levels.length+1;
@@ -438,7 +471,7 @@ const activeTools=()=>{
 };
 function valid(o){return o&&(o.k==='p'? Number.isFinite(o.x)&&Number.isFinite(o.y):(o.k==='c'||o.k==='a')?Number.isFinite(o.r)&&o.r>EPS&&Number.isFinite(o.c.x)&&Number.isFinite(o.c.y):isLine(o)&&Number.isFinite(dist(o.a,o.b))&&dist(o.a,o.b)>EPS);}
 function fresh(){return free()?{given:[G(253,280,'A'),G(468,247,'B')],need:0}:current().make();}
-function addInitial(){state=fresh();seq=0;objects=state.given.map(o=>({...o,id:++seq,initial:true}));history=[];picked=[];marks=[];hintNo=0;done=false;active=stage===0?'circle':free()||state.freePointLine?'point':'line';}
+function addInitial(){state=fresh();seq=0;objects=state.given.map(o=>({...o,id:++seq,initial:true}));history=[];picked=[];resetArc();marks=[];hintNo=0;done=false;active=stage===0?'circle':free()||state.freePointLine?'point':'line';}
 function status(s='',ok=false){
  const f=$('feedback');f.textContent=s;f.classList.toggle('ok',ok);
  if(ok&&!inPractice())f.prepend(toolSymbol(current().reward));
@@ -451,7 +484,7 @@ function go(i,move=false){
  const old=sessions[i]; if(old){({state,objects,history,seq,hintNo,active,marks,done}=old);picked=[];}else addInitial();
  if(!inPractice()&&!inArcLesson())courseStage=stage;
  else if(inPractice())selectedPractice=practiceId();
- resetView();persist();showLevel();if(move){$('title').setAttribute('tabindex','-1');$('title').focus({preventScroll:true});$('title').scrollIntoView({block:'nearest'});}
+ resetArc();resetView();persist();showLevel();if(move){$('title').setAttribute('tabindex','-1');$('title').focus({preventScroll:true});$('title').scrollIntoView({block:'nearest'});}
 }
 function showLevel(){
  const l=current();const info=inPractice()?catalog.find(row=>row.id===l.id):null;
@@ -491,6 +524,15 @@ function renderBoard(){
  for(const o of objects.filter(o=>o.k==='p')){
   g.append(node('circle',{cx:o.x,cy:o.y,r:o.initial?7:6.5,class:classes(o,'point')}));
   g.append(node('text',{x:o.x>W-50?o.x-34:o.x+9,y:o.y<24?o.y+23:o.y-11,class:'ptlabel'+(o.initial?' starttext':'')},o.n));
+ }
+ const preview=arcSource||arcPreview;
+ if(active==='arc'&&preview&&!done){
+  const {origin,u,w,deg}=preview,r=32/view.zoom;
+  const a=add(origin,mul(u,r)),b=add(origin,mul(w,r));
+  const sweep=cross(u,w)>0?1:0;
+  g.append(node('path',{d:'M'+origin.x+' '+origin.y+' L'+a.x+' '+a.y+' A'+r+' '+r+' 0 0 '+sweep+' '+b.x+' '+b.y+' Z',class:'angle-preview'}));
+  const label=add(origin,mul(unit(add(u,w)),(r+20/view.zoom)));
+  g.append(node('text',{x:label.x,y:label.y,'text-anchor':'middle',class:'ptlabel angle-preview-label'},angleLabel(deg)));
  }
  if(keyboardPoint&&active==='point'&&!panMode&&!done){
   const {x,y}=keyboardPoint,r=7/view.zoom;
@@ -552,41 +594,68 @@ function renderControls(){
  const g=$('tools');g.replaceChildren();
  const avail=activeTools();$('toolCount').textContent=avail.length+' disponibles';
  avail.forEach(k=>{const b=htmlButton(T[k].name,()=>choose(k),{disabled:done});b.prepend(toolSymbol(k));b.id='tool-'+k;b.setAttribute('aria-pressed',String(k===active));g.append(b);});
- $('angleInput').hidden=active!=='arc'||done;
- const t=T[active];$('instruction').textContent=done?'Repte superat. Pots avançar o tornar-lo a fer.':t.name+': '+t.steps[picked.length]+(picked.length?' ('+picked.map(i=>name(objects.find(o=>o.id===i))).join(', ')+')':'');
+ const askingForAngle=active==='arc'&&!arcSource&&arcChoices.length>1;
+ const choices=$('arcChoices');choices.replaceChildren();choices.hidden=!askingForAngle;
+ if(askingForAngle)arcChoices.forEach(o=>{
+  const button=htmlButton('Copia '+angleLabel(o.deg),()=>{
+   arcSource=o;arcPreview=null;status();render(false);$('instruction').focus({preventScroll:true});
+  });
+  const preview=()=>{arcPreview=o;renderBoard();};
+  const clear=()=>{if(arcPreview===o){arcPreview=null;renderBoard();}};
+  button.addEventListener('focus',preview);
+  button.addEventListener('pointerenter',preview);
+  button.addEventListener('pointerleave',clear);
+  button.addEventListener('blur',clear);
+  choices.append(button);
+ });
+ const t=T[active];
+ $('instruction').textContent=done?'Repte superat. Pots avançar o tornar-lo a fer.':askingForAngle?'Els traços formen dos angles. Tria quin vols copiar, o desfés la selecció i toca les dues branques al tauler.':t.name+': '+(active==='arc'&&arcSource?'Angle copiat: '+angleLabel(arcSource.deg)+'. ':'')+t.steps[picked.length]+(picked.length?' ('+picked.map(i=>name(objects.find(o=>o.id===i))).join(', ')+')':'');
  $('undo').disabled=done||(!history.length&&!picked.length);
  $('advance').hidden=!done||inPractice();
  const buttons=$('objects');buttons.replaceChildren();
- if(!done&&t.types){const eligible=objects.filter(o=>accept(o,t.types[picked.length]));if(!eligible.length){buttons.textContent='Encara no hi ha cap element adequat per a aquest pas.';}
+ if(!done&&t.types&&!askingForAngle){const eligible=objects.filter(o=>accept(o,t.types[picked.length]));if(!eligible.length){buttons.textContent='Encara no hi ha cap element adequat per a aquest pas.';}
   eligible.forEach(o=>{const b=htmlButton(o.n,()=>select(o));b.id='obj-'+o.id;b.setAttribute('aria-label',({p:'Punt',c:'Circumferència',s:'Segment',l:'Recta',a:'Arc'}[o.k])+' '+o.n);b.setAttribute('aria-pressed',String(picked.includes(o.id)));buttons.append(b);});}
  $('hints').hidden=!hintNo||free();
  if(!free()){const list=document.createElement('ol');for(const h of current().hints.slice(0,hintNo)){const li=document.createElement('li');li.textContent=h;list.append(li);}$('hints').replaceChildren(list);$('hint').disabled=done||hintNo>=current().hints.length;}
 }
 function render(full=true){if(full){renderRoute();renderPractice();}renderBoard();renderControls();}
-function choose(k){if(done||!activeTools().includes(k))return;const keep=document.activeElement?.id==='tool-'+k;active=k;picked=[];keyboardPoint=null;panMode=false;drag=null;updateViewport();status();render(false);if(keep)$('tool-'+k)?.focus();}
+function choose(k){if(done||!activeTools().includes(k))return;const keep=document.activeElement?.id==='tool-'+k;active=k;picked=[];resetArc();keyboardPoint=null;panMode=false;drag=null;updateViewport();status();render(false);if(keep)$('tool-'+k)?.focus();}
 function create(out){
  const start=objects.length;
  for(const o of out){if(!valid(o)||objects.some(a=>same(a,o)))continue;objects.push({...o,n:o.freeSeed?'U₁':nextName(o),id:++seq,initial:false});}
  if(objects.length>start){history.push(objects.length-start);return true;}
  return false;
 }
-function select(o){if(done)return;const t=T[active],need=t.types[picked.length];if(!accept(o,need))return;
+function select(o,tap=null){if(done)return;const t=T[active],need=t.types[picked.length];if(!accept(o,need))return;
  const stay=document.activeElement?.id==='obj-'+o.id;
- if(picked.includes(o.id)){picked=picked.filter(id=>id!==o.id);status();render(false);if(stay)$('obj-'+o.id)?.focus();return;}
+ if(active==='arc'&&picked.length>=2&&!arcSource)return;
+ if(picked.includes(o.id)){
+  if(active==='arc'){
+   const i=picked.indexOf(o.id);picked=picked.slice(0,i);
+   if(i<2){arcHits=arcHits.slice(0,i);arcChoices=[];arcSource=null;arcPreview=null;}
+  }else picked=picked.filter(id=>id!==o.id);
+  status();render(false);if(stay)$('obj-'+o.id)?.focus();return;
+ }
  status();picked.push(o.id);
+ if(active==='arc'&&picked.length<=2){
+  arcHits.push(tap);
+  if(picked.length===2){
+   const [a,b]=picked.map(id=>objects.find(q=>q.id===id));
+   arcChoices=sourceAngles(a,b,arcHits);
+   if(!arcChoices.length){picked=[];resetArc();status('Tria dues rectes o segments que es tallin en un vèrtex i formin un angle.');}
+   else if(arcChoices.length===1)arcSource=arcChoices[0];
+  }
+ }
  if(picked.length===t.types.length){
   const args=picked.map(i=>objects.find(o=>o.id===i));picked=[];
-  const angle=$('arcAngle').valueAsNumber;
-  if(active==='arc'&&(!Number.isFinite(angle)||angle<=0||angle>=180)){
-   status('Introdueix un angle estrictament entre 0° i 180°.');render(false);$('arcAngle').focus();return;
-  }
-  const out=(active==='arc'?t.make(...args,angle):t.make(...args)).filter(valid);
+  const out=(active==='arc'?t.make(args[2],args[3],arcSource):t.make(...args)).filter(valid);
+  resetArc();
   if(!out.length)status(active==='intersect'?'Aquests dos traços no tenen cap punt de tall únic. Tria’n uns altres.':'Amb aquests elements no es pot fer un traçat vàlid. Prova una altra selecció.');
   else if(!create(out))status('Aquest resultat ja és al tauler.');
   else if(updateCompletion())return;
  }
  render(false);
- if(stay){const target=$('obj-'+o.id)||$('objects').querySelector('button')||$('objectDetails').querySelector('summary');target?.focus();}
+ if(stay){const target=$('obj-'+o.id)||$('arcChoices').querySelector('button')||$('objects').querySelector('button')||$('objectDetails').querySelector('summary');target?.focus();}
 }
 function geomDist(o,p){if(o.k==='p')return dist(o,p);if(o.k==='c'||o.k==='a'){const radial=unit(v(o.c,p));if(o.k==='c'||(radial&&onArc(o,add(o.c,mul(radial,o.r)))))return Math.abs(dist(o.c,p)-o.r);return Math.min(dist(p,o.a),dist(p,o.b));}const d=norm(o),u=dot(v(o.a,p),d);return o.k==='s'?dist(p,add(o.a,mul(d,Math.max(0,Math.min(dist(o.a,o.b),u))))):ld(o,p);}
 function placePoint(p){
@@ -601,11 +670,11 @@ function placePoint(p){
 }
 const plane=$('plane');
 plane.addEventListener('click',e=>{
- if(done||panMode)return;const svg=$('plane');const m=svg.getScreenCTM();if(!m)return;const q=svg.createSVGPoint();q.x=e.clientX;q.y=e.clientY;const p=q.matrixTransform(m.inverse());if(p.x<0||p.x>W||p.y<0||p.y>H)return;
+ if(done||panMode||(active==='arc'&&arcChoices.length>1&&!arcSource))return;const svg=$('plane');const m=svg.getScreenCTM();if(!m)return;const q=svg.createSVGPoint();q.x=e.clientX;q.y=e.clientY;const p=q.matrixTransform(m.inverse());if(p.x<0||p.x>W||p.y<0||p.y>H)return;
  if(active==='point'){placePoint(p);return;}
  const k=T[active].types[picked.length],tol=(k==='p'?19:13)/Math.abs(m.a);
  const cand=objects.filter(o=>accept(o,k)&&!picked.includes(o.id)).map(o=>[o,geomDist(o,p)]).sort((a,b)=>a[1]-b[1]);
- if(cand.length&&cand[0][1]<=tol)select(cand[0][0]);
+ if(cand.length&&cand[0][1]<=tol)select(cand[0][0],{point:p,deadZone:14/Math.abs(m.a)});
  else status(k==='p'?'Toca un punt marcat al tauler o selecciona’l per nom.':'Toca a prop d’un traç del tipus indicat o selecciona’l per nom.');
 });
 on('zoomIn',()=>changeZoom(Math.SQRT2));
@@ -637,7 +706,7 @@ plane.addEventListener('keydown',e=>{
  keyboardPoint=pt(clamp(p.x+direction[0]*step,view.x,view.x+view.w),clamp(p.y+direction[1]*step,view.y,view.y+view.h));
  renderBoard();
 });
-on('undo',()=>{if(done)return;status();if(picked.length)picked.pop();else if(history.length){objects.splice(-history.pop());updateCompletion();}render(false);});
+on('undo',()=>{if(done)return;status();if(picked.length){picked.pop();if(active==='arc'&&picked.length<2){arcHits=arcHits.slice(0,picked.length);arcChoices=[];arcSource=null;arcPreview=null;}}else if(history.length){objects.splice(-history.pop());updateCompletion();}render(false);});
 on('restart',()=>{addInitial();resetView();showLevel();});
 on('hint',()=>{if(free()||done)return;hintNo=Math.min(current().hints.length,hintNo+1);renderControls();});
 function updateCompletion(){
@@ -664,7 +733,7 @@ on('next',()=>go(inArcLesson()?Math.max(8,courseStage):stage===7&&!earnedArc?arc
 $('practiceCatalog').addEventListener('change',e=>{selectedPractice=e.target.value;persist();renderPractice();$('practiceCatalog').focus();});
 on('openPractice',()=>{if(practiceBoards[selectedPractice])go(practiceIndex(selectedPractice),true);});
 on('backCourse',()=>go(courseStage,true));
-addEventListener('keydown',e=>{if(e.key==='Escape'&&picked.length){picked=[];status();render(false);}});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&picked.length){picked=[];resetArc();status();render(false);}});
 if(matchMedia('(max-width:780px)').matches)$('route').open=false;
 go(stage);
 }
