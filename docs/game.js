@@ -40,13 +40,13 @@ function radical(a,b){const d=dist(a.c,b.c);if(d<EPS)return null;const dir=unit(
 const parab=(f,h,l)=>first(med(f,h),perp(l,h));
 function eqThird(a,b,side){return add(mid(a,b),mul(ort(v(a,b)),Math.sqrt(3)/2*side));}
 const trisect=(a,b)=>[add(a,mul(v(a,b),1/3)),add(a,mul(v(a,b),2/3))];
-const tool=(name,types,steps,make,icon)=>({name,types,steps,make,icon});
+const tool=(name,types,steps,make)=>({name,types,steps,make});
 const T={
- line:tool('Recta','pp',['Tria el primer punt.','Tria el segon punt.'],(a,b)=>[line(a,b)],'╱'),
- segment:tool('Segment','pp',['Tria un extrem.','Tria l’altre extrem.'],(a,b)=>[seg(a,b)],'⊶'),
- circle:tool('Compàs','pp',['Tria el centre.','Tria un punt de la circumferència.'],(a,b)=>[cir(a,dist(a,b))],'◯'),
- intersect:tool('Intersecció','tt',['Tria el primer traç.','Tria el segon traç. Es marquen tots els seus punts de tall.'],meet,'×'),
- copy:tool('Copia un radi','ppp',['Tria el centre de la nova circumferència.','Tria el primer extrem de la longitud.','Tria el segon extrem de la longitud.'],(c,a,b)=>[cir(c,dist(a,b))],'⌒'),
+ line:tool('Recta','pp',['Tria el primer punt.','Tria el segon punt.'],(a,b)=>[line(a,b)]),
+ segment:tool('Segment','pp',['Tria un extrem.','Tria l’altre extrem.'],(a,b)=>[seg(a,b)]),
+ circle:tool('Compàs','pp',['Tria el centre.','Tria un punt de la circumferència.'],(a,b)=>[cir(a,dist(a,b))]),
+ intersect:tool('Intersecció','tt',['Tria el primer traç.','Tria el segon traç. Es marquen tots els seus punts de tall.'],meet),
+ copy:tool('Copia un radi','ppp',['Tria el centre de la nova circumferència.','Tria el primer extrem de la longitud.','Tria el segon extrem de la longitud.'],(c,a,b)=>[cir(c,dist(a,b))]),
  med:tool('Mediatriu','pp',['Tria un extrem del segment.','Tria l’altre extrem.'],(a,b)=>[med(a,b)]),
  mid:tool('Punt mitjà','pp',['Tria un extrem.','Tria l’altre extrem.'],(a,b)=>[mid(a,b)]),
  perp:tool('Perpendicular','lp',['Tria la recta o el segment de referència.','Tria el punt per on ha de passar.'],(a,b)=>[perp(a,b)]),
@@ -62,6 +62,33 @@ const T={
  parab:tool('Punt de paràbola','ppl',['Tria el focus.','Tria un punt de la directriu.','Tria la directriu.'],(f,h,l)=>ld(l,h)<EPS&&ld(l,f)>=EPS?[parab(f,h,l)]:[]),
  ptan:tool('Tangent a la paràbola','ppl',['Tria el focus.','Tria el peu H a la directriu.','Tria la directriu.'],(f,h,l)=>ld(l,h)<EPS&&ld(l,f)>=EPS?[parab(f,h,l),med(f,h)]:[]),
  ell:tool('Punts d’el·lipse','ppppp',['Tria el primer focus.','Tria el segon focus.','Tria l’extrem inicial de la longitud total.','Tria el punt que divideix la longitud.','Tria l’extrem final de la longitud.'],(f,g,a,b,c)=>dist(a,b)+dist(b,c)-dist(a,c)<EPS?meet(cir(f,dist(a,b)),cir(g,dist(b,c))):[])
+};
+// Distinct symbols for each tool: [result, auxiliary lines, marked points].
+const symbols={
+ line:['M3 19 21 5','',[[8,15],[16,9]]],
+ segment:['M5 17 19 7','',[[5,17],[19,7]]],
+ circle:['M20 12a8 8 0 1 1-16 0 8 8 0 0 1 16 0','M12 12h8',[[12,12]]],
+ intersect:['','M4 4l16 16M20 4 4 20',[[12,12]]],
+ copy:['M13 18a4 4 0 1 1 8 0 4 4 0 0 1-8 0','M3 6h4m10 12h4',[[3,6],[7,6],[17,18]]],
+ med:['M12 3v18','M4 14h16m-8 0h3v-3',[[4,14],[20,14]]],
+ mid:['','M4 12h16',[[4,12,1.3],[12,12,2.4],[20,12,1.3]]],
+ perp:['M15 3v17m0-4h-4v4','M3 20h18',[]],
+ parallel:['M4 15 18 5','M7 20 21 10m-13 0 2 2m4 3 2 2',[]],
+ bis:['M4 19 17 8','M4 19V4m0 15h16',[[4,19]]],
+ equi:['M12 4 21 20H3Z','M9 10l-2-1m10 0-2 1m-3 10v-2',[]],
+ hex:['M12 3l8 4.5v9L12 21l-8-4.5v-9Z','M4 7.5 20 16.5m0-9L4 16.5',[[12,12]]],
+ diam:['M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0','M3 12h18',[[3,12],[12,12],[21,12]]],
+ thirds:['','M3 12h18',[[3,12,1.3],[9,12],[15,12],[21,12,1.3]]],
+ homo:['M12 6l9-2-3 13Z','M7 9l5.5-1.2-1.8 7.5ZM3 12l18-8M3 12l15 5',[[3,12]]],
+ circum:['M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0','M12 3 4.8 17.4h14.4Z',[]],
+ inc:['M16.5 15.5a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0','M12 3 4 20h16Z',[]],
+ tang:['M3 4.5l18 7.5-18 7.5','M12 12a5.6 5.6 0 1 1-11.2 0 5.6 5.6 0 0 1 11.2 0',[[21,12]]],
+ rad:['M12 3v18','M14 12a6 6 0 1 1-12 0 6 6 0 0 1 12 0m8 0a6 6 0 1 1-12 0 6 6 0 0 1 12 0',[]],
+ rcenter:['','M12 3v18M4 7l16 10M4 17 20 7',[[12,12,2.5]]],
+ parab:['','M3 4q9 24 18 0M3 20h18m-6-10v10',[[15,14.7,2.3]]],
+ ptan:['M8 20.9 21 9.3','M3 4q9 24 18 0',[[15,14.7]]],
+ ell:['','M21 12a9 6 0 1 1-18 0 9 6 0 0 1 18 0',[[8,12,1.2],[16,12,1.2],[12,6,2.2],[12,18,2.2]]],
+ point:['','',[[12,12,2.8]]]
 };
 const base=['line','segment','circle','intersect','copy'];
 const G=(x,y,n)=>pt(x,y,n);
@@ -182,13 +209,16 @@ let stage=Math.min(unlocked,Number.isInteger(saved.stage)?Math.max(0,saved.stage
 let sessions={};
 function persist(){try{localStorage.setItem(key,JSON.stringify({unlocked,stage}));}catch{/* File views and private tabs can disable storage. */}}
 const free=()=>stage===levels.length;
-T.point=tool('Punt lliure','',['Toca una posició del tauler per posar-hi un punt.'],()=>[],'•');
+T.point=tool('Punt lliure','',['Toca una posició del tauler per posar-hi un punt.'],()=>[]);
 const chapter=i=>i<5?'Fonaments':i<12?'Polígons i llocs geomètrics':i<15?'Tangències i potència':'Còniques';
 const activeTools=()=>[...base,...levels.slice(0,Math.min(unlocked,stage)).map(l=>l.reward),...(free()?['point']:[])];
 function valid(o){return o&&(o.k==='p'? Number.isFinite(o.x)&&Number.isFinite(o.y):o.k==='c'?Number.isFinite(o.r)&&o.r>EPS&&Number.isFinite(o.c.x)&&Number.isFinite(o.c.y):isLine(o)&&Number.isFinite(dist(o.a,o.b))&&dist(o.a,o.b)>EPS);}
 function fresh(){return free()?{given:[G(253,280,'A'),G(468,247,'B')],need:0}:levels[stage].make();}
 function addInitial(){state=fresh();seq=0;objects=state.given.map(o=>({...o,id:++seq,initial:true}));history=[];picked=[];marks=[];hintNo=0;done=false;active=stage===0?'circle':free()?'point':'line';}
-function status(s='',ok=false){const f=$('feedback');f.hidden=!s;f.textContent=s;f.classList.toggle('ok',ok);}
+function status(s='',ok=false){
+ const f=$('feedback');f.textContent=s;f.classList.toggle('ok',ok);
+ if(ok)f.prepend(toolSymbol(levels[stage].reward));
+}
 function remember(){sessions[stage]={state,objects:[...objects],history:[...history],seq,hintNo,active,marks:[...marks],done};}
 function go(i,move=false){if(i>unlocked||i<0)return;if(objects)remember();stage=i;
  const old=sessions[i]; if(old){({state,objects,history,seq,hintNo,active,marks,done}=old);picked=[];}else addInitial();
@@ -198,11 +228,19 @@ function showLevel(){
  const l=levels[stage];$('unit').textContent=free()?'TALLER OBERT':chapter(stage).toUpperCase()+' · REPTE '+(stage+1)+' DE '+levels.length;
  $('title').textContent=free()?'Taller lliure':l.title;
  $('goal').textContent=free()?'Combina totes les eines que has guanyat. Afegeix punts lliures i prova les teves pròpies construccions.':l.goal;
- $('hint').hidden=free();$('check').hidden=free();$('next').textContent=stage===levels.length-1?'Obre el taller lliure':'Repte següent';
+ document.querySelector('.auto-note').hidden=free();$('hint').hidden=free();$('next').textContent=stage===levels.length-1?'Obre el taller lliure':'Repte següent';
  status(done?successText():'',done);render();
 }
 function successText(){return 'Construcció correcta! Eina desbloquejada: '+T[levels[stage].reward].name+'.';}
 function node(tag,attrs={},label=''){const e=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);if(label)e.textContent=label;return e;}
+function toolSymbol(key){
+ const [result,guide,points]=symbols[key];
+ const svg=node('svg',{viewBox:'0 0 24 24',class:'tool-symbol','aria-hidden':'true',focusable:'false'});
+ if(guide)svg.append(node('path',{d:guide,class:'tool-guide'}));
+ if(result)svg.append(node('path',{d:result}));
+ points.forEach(([x,y,r=1.65])=>svg.append(node('circle',{cx:x,cy:y,r})));
+ return svg;
+}
 function htmlButton(label,fn,opts={}){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;if(opts.disabled)b.disabled=true;return b;}
 function name(o){return o.n;}
 function nextName(o){if(o.k==='p'){let n=1;while(objects.some(a=>a.n==='P'+n))n++;return 'P'+n;}const prefix={s:'s',l:'r',c:'c'}[o.k];let n=1;while(objects.some(a=>a.n===prefix+n))n++;return prefix+n;}
@@ -231,10 +269,9 @@ function accept(o,k){return k==='t'?o.k!=='p':k==='l'?isLine(o):o.k===k;}
 function renderControls(){
  const g=$('tools');g.replaceChildren();
  const avail=activeTools();$('toolCount').textContent=avail.length+' disponibles';
- avail.forEach(k=>{const t=T[k],b=htmlButton((t.icon?t.icon+' ':'')+t.name,()=>choose(k),{disabled:done});b.id='tool-'+k;b.setAttribute('aria-pressed',String(k===active));if(!t.icon)b.classList.add('macro');g.append(b);});
+ avail.forEach(k=>{const b=htmlButton(T[k].name,()=>choose(k),{disabled:done});b.prepend(toolSymbol(k));b.id='tool-'+k;b.setAttribute('aria-pressed',String(k===active));g.append(b);});
  const t=T[active];$('instruction').textContent=done?'Repte superat. Pots avançar o tornar-lo a fer.':t.name+': '+t.steps[picked.length]+(picked.length?' ('+picked.map(i=>name(objects.find(o=>o.id===i))).join(', ')+')':'');
  $('undo').disabled=done||(!history.length&&!picked.length);
- $('check').disabled=done;
  $('advance').hidden=!done;
  const buttons=$('objects');buttons.replaceChildren();
  if(!done&&t.types){const eligible=objects.filter(o=>accept(o,t.types[picked.length]));if(!eligible.length){buttons.textContent='Encara no hi ha cap element adequat per a aquest pas.';}
@@ -259,6 +296,7 @@ function select(o){if(done)return;const t=T[active],need=t.types[picked.length];
   const out=t.make(...args).filter(valid);
   if(!out.length)status(active==='intersect'?'Aquests dos traços no tenen cap punt de tall únic. Tria’n uns altres.':'Amb aquests elements no es pot fer un traçat vàlid. Prova una altra selecció.');
   else if(!create(out))status('Aquest resultat ja és al tauler.');
+  else if(updateCompletion())return;
  }
  render(false);
  if(stay){const target=$('obj-'+o.id)||$('objects').querySelector('button')||$('objectDetails').querySelector('summary');target?.focus();}
@@ -272,13 +310,20 @@ $('plane').addEventListener('click',e=>{
  if(cand.length&&cand[0][1]<=tol)select(cand[0][0]);
  else status(k==='p'?'Toca un punt marcat al tauler o selecciona’l per nom.':'Toca a prop d’un traç del tipus indicat o selecciona’l per nom.');
 });
-on('undo',()=>{if(done)return;if(picked.length)picked.pop();else if(history.length)objects.splice(-history.pop());status();render(false);});
+on('undo',()=>{if(done)return;status();if(picked.length)picked.pop();else if(history.length){objects.splice(-history.pop());updateCompletion();}render(false);});
 on('restart',()=>{addInitial();showLevel();});
 on('hint',()=>{if(free()||done)return;hintNo=Math.min(levels[stage].hints.length,hintNo+1);renderControls();});
-on('check',()=>{if(done||free())return;const hits=state.check(objects);marks=hits.map(o=>o.id);
- if(hits.length!==state.need){status(hits.length?'Tens '+hits.length+' de '+state.need+' elements correctes. Completa els que falten.':'El resultat encara no és al tauler. Revisa l’objectiu o mira una pista.');render(false);return;}
- done=true;picked=[];unlocked=Math.max(unlocked,stage+1);persist();status(successText(),true);render();$('next').focus({preventScroll:true});
-});
+function updateCompletion(){
+ if(done||free())return false;
+ const hits=state.check(objects);marks=hits.map(o=>o.id);
+ if(hits.length<state.need){
+  if(hits.length)status('Tens '+hits.length+' de '+state.need+' elements correctes.');
+  return false;
+ }
+ done=true;picked=[];unlocked=Math.max(unlocked,stage+1);persist();status(successText(),true);
+ render();$('next').focus({preventScroll:true});$('next').scrollIntoView({block:'nearest'});
+ return true;
+}
 on('next',()=>go(stage+1,true));
 addEventListener('keydown',e=>{if(e.key==='Escape'&&picked.length){picked=[];status();render(false);}});
 if(matchMedia('(max-width:780px)').matches)$('route').open=false;
