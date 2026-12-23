@@ -68,3 +68,5 @@
  #toolHelpDialog{padding:14px;max-height:calc(100dvh - 20px)}
  .tool-help-svg{max-height:220px}
 }
+
+.ptlabel.automatic-label{font-size:17px;font-weight:650;opacity:.82}.point.automatic:not(.win):not(.selected){stroke-width:1.35}.legend .automatic-note{flex-basis:100%;font-weight:550;font-size:.77rem;color:var(--muted)}

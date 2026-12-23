@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict');
-const {extensionLessons:lessons,extensionTools,extensionSymbols,T,levels,pt,dist,mid,same,line,seg}=require('../docs/game.js');
+const {extensionLessons:lessons,extensionTools,extensionSymbols,T,levels,pt,dist,mid,same,line,seg,constructionOutputs}=require('../docs/game.js');
 const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-5,a+' != '+b);
 const near=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)<1e-5;
 const findPoint=(out,x,y)=>{const a=out.find(q=>q.k==='p'&&near(q,pt(x,y)));assert.ok(a,`No point at (${x},${y})`);return a;};
@@ -19,7 +19,7 @@ assert.equal(new Set(lessons.map(l=>l.reward)).size,10);
 const oldTools=['line','segment','circle','intersect','copy',...levels.map(l=>l.reward),'arc','point'];
 assert.equal(new Set(oldTools).size,25);
 
-async function replay(i,{onAction=()=>{},onScore=()=>{}}={}){
+async function replay(i,{onAction=()=>{},onScore=()=>{},automatic=false}={}){
  const l=lessons[i],s=l.make(),items=s.given.map(o=>({...o,initial:true,browserName:o.n}));
  const tools=new Set([...oldTools,...lessons.slice(0,i).map(l=>l.reward)]);
  const get=n=>{const a=items.find(o=>o.n===n);assert.ok(a,l.id+' missing '+n);return a;};
@@ -27,8 +27,9 @@ async function replay(i,{onAction=()=>{},onScore=()=>{}}={}){
   assert.ok(tools.has(k),l.id+' premature reward '+k);
   args=args.map(a=>typeof a==='string'?get(a):items.find(o=>same(o,a)));
   assert.ok(args.every(Boolean),l.id+' unconstructed input '+k);
-  const added=[];
-  const results=T[k].make(...args).map(o=>{
+  const raw=T[k].make(...args),added=[];
+  if(automatic)for(const o of constructionOutputs(items,raw)){const obj={...o};items.push(obj);added.push(obj);}
+  const results=raw.map(o=>{
    const found=items.find(x=>same(x,o));if(found)return found;
    const obj={...o};items.push(obj);added.push(obj);return obj;
   });
@@ -120,7 +121,7 @@ async function replay(i,{onAction=()=>{},onScore=()=>{}}={}){
  return {items,state:s};
 }
 async function run(){
- for(const i of lessons.keys()){await replay(i);console.log('OK · '+lessons[i].title);}
+ for(const i of lessons.keys()){await replay(i);await replay(i,{automatic:true});console.log('OK · '+lessons[i].title);}
  // Check the ten new macros against their mathematical contracts on
  // non-axis-aligned/rotated inputs, not merely their own training boards.
  const a=pt(30,40),b=pt(90,120),c=pt(0,40),s=seg(a,b),t=seg(a,c),o=pt(100,100),q=pt(120,130);
