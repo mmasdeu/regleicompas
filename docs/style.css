@@ -8,12 +8,12 @@
 .feedback.ok .tool-symbol{color:inherit}
 .feedback:empty{position:absolute;width:1px;height:1px;padding:0;margin:0;overflow:hidden;clip-path:inset(50%)}
 .actions{justify-content:flex-start}
-#practice{border-top:1px solid var(--line);margin-top:12px;padding-top:8px}
-#practice p,#practice label{font-size:.875rem;line-height:1.45}
-#practice label{display:block;font-weight:700;margin-bottom:4px}
-#practice select{font:inherit;font-size:.875rem;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:8px;width:100%;min-height:44px;padding:.4rem}
-#practice button{font-size:.88rem;margin:0 4px 5px 0}
-#practiceInfo{overflow-wrap:anywhere}
+:is(#practice,#extension){border-top:1px solid var(--line);margin-top:12px;padding-top:8px}
+:is(#practice,#extension) p,:is(#practice,#extension) label{font-size:.875rem;line-height:1.45}
+:is(#practice,#extension) label{display:block;font-weight:700;margin-bottom:4px}
+:is(#practice,#extension) select{font:inherit;font-size:.875rem;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:8px;width:100%;min-height:44px;padding:.4rem}
+:is(#practice,#extension) button{font-size:.88rem;margin:0 4px 5px 0}
+#practiceInfo,#extensionInfo{overflow-wrap:anywhere}
 .zoom-bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 12px;border-top:1px solid var(--line);background:#f0f5f8}
 .zoom-bar button{min-width:42px;font-size:.84rem}
 .zoom-bar output{min-width:4ch;text-align:center;font-size:.85rem;font-variant-numeric:tabular-nums}

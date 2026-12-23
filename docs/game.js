@@ -246,17 +246,18 @@ levels.splice(6,0,construct('Hexàgon regular','Inscriu un hexàgon regular a la
 
 // Practice boards stage the original data without adding any unlockable tools.
 const practiceBoards={};
-const practice=(id,min,goal,hints,make)=>{practiceBoards[id]={id,min,goal,hints,make};};
+const practice=(id,min,goal,hints,make,{requiresArc=false}={})=>{practiceBoards[id]={id,min,goal,hints,make,requiresArc};};
 const sideTargets=(a,b,c)=>[seg(a,b),seg(b,c),seg(c,a)];
 const picks=(given,...out)=>fixed(given,out.flat());
-const samples=(...values)=>values.flatMap(([label,length],i)=>{
- const a=G(42,38+40*i,label+'₀'),b=G(42+length,38+40*i,label+'₁');return[a,b,seg(a,b,label)];
+const samplesAt=(x,y,...values)=>values.flatMap(([label,length],i)=>{
+ const a=G(x,y+40*i,label+'₀'),b=G(x+length,y+40*i,label+'₁');return[a,b,seg(a,b,label)];
 });
+const samples=(...values)=>samplesAt(42,38,...values);
 const az=(p,deg)=>add(p,mul(pt(Math.cos(deg*Math.PI/180),-Math.sin(deg*Math.PI/180)),100));
 const ray=(p,deg,n)=>line(p,az(p,deg),n);
-function angleSample(deg){
- const v0=G(608,142,'Vα'),a=add(v0,mul(norm(ray(v0,0)),76)),b=add(v0,mul(norm(ray(v0,deg)),76));
- return [v0,seg(v0,a,'α₁'),seg(v0,b,'α₂')];
+function angleSample(deg,x=608,y=142,label='α'){
+ const v0=G(x,y,'V'+label),a=add(v0,mul(norm(ray(v0,0)),76)),b=add(v0,mul(norm(ray(v0,deg)),76));
+ return [v0,seg(v0,a,label+'₁'),seg(v0,b,label+'₂')];
 }
 const pTriangle=(variant=0)=>variant===1?[G(174,245,'A'),G(380,228,'B'),G(458,106,'C')]:[G(178,349,'A'),G(525,347,'B'),G(300,144,'C')];
 practice('p01-01',2,'Traça les tres mitjanes del triangle i marca el baricentre.',[
@@ -333,10 +334,11 @@ practice('p20-01',4,'Construeix un triangle amb AB=60 mm, altura sobre AB=40 mm 
  'Marca el punt mitjà d’AD. Traça-hi la paral·lela a AB: és el lloc del punt mitjà d’AC.',
  'Talla la paral·lela amb un cercle de radi 50 mm centrat a B. Des d’A, prolonga fins al doble de la distància al punt trobat.'
 ],()=>{const a=G(245,365,'A'),b=G(494,365,'B'),d=G(245,199,'D'),ab=seg(a,b,'AB'),m=mid(a,d),ms=meet(para(ab,m),cir(b,207.5)).filter(p=>p.x>200&&p.x<540),cs=ms.map(p=>add(a,mul(v(a,p),2)));return either([a,b,d,ab,seg(a,d,'AD'),...samples(['m',207.5])],cs.map(c=>[seg(a,c),seg(b,c)]));});
-practice('p20-02',2,'Construeix el triangle amb BC=70 mm, AB=60 mm i mitjana des de B de 50 mm. Es donen mostres de 70 i 50 mm.',[
+practice('p20-02',2,'Construeix el triangle amb BC=70 mm, AB=60 mm i mitjana des de B de 50 mm. Es donen mostres de 70 i 50 mm. Pots triar qualsevol dels dos semiplans.',[
  'Troba el punt mitjà P d’AB i parteix per la meitat la mostra de 70 mm.',
- 'El punt M, mig d’AC, és a distància 35 de P i a distància 50 de B. Duplica el segment AM per arribar a C.'
-],()=>{const a=G(234,323,'A'),b=G(486,323,'B'),ab=seg(a,b,'AB'),ms=meet(cir(mid(a,b),147),cir(b,210)),cs=ms.map(p=>add(a,mul(v(a,p),2))).filter(p=>p.x>0&&p.x<W&&p.y>0&&p.y<H);return either([a,b,ab,...samples(['a',294],['m',210])],cs.map(c=>[seg(a,c),seg(b,c)]));});
+ 'El punt M, mig d’AC, és a distància 35 de P i a distància 50 de B. Marca els talls dels dos cercles.',
+ 'Per trobar C, traça la recta AM i la circumferència amb centre M que passa per A. L’altre punt de tall és C. Dibuixa AC i BC.'
+],()=>{const a=G(250,255,'A'),b=G(430,255,'B'),ab=seg(a,b,'AB'),ms=meet(cir(mid(a,b),105),cir(b,150)),cs=ms.map(p=>add(a,mul(v(a,p),2)));return either([a,b,ab,...samples(['a',210],['m',150])],cs.map(c=>[seg(a,c),seg(b,c)]));});
 practice('p24-01',4,'Construeix un triangle amb base AB=45 mm, altura sobre AB de 50 mm i circumradi de 40 mm. El punt H és a la distància de l’altura i la mostra dona el radi.',[
  'Els centres possibles dels cercles de radi 40 són els talls dels dos cercles amb centres A i B de radi 40.',
  'Traça per H la paral·lela a AB i talla amb el cercle que passi pels extrems. Tria un dels vèrtexs vàlids.'
@@ -355,7 +357,7 @@ practice('p02-09',8,'Construeix un triangle amb BC=5 cm, mitjana d’A=4,5 cm i 
  'Marca el punt mitjà de BC i copia-hi la longitud de la mitjana.',
  'Amb Arc capaç tria els dos costats de la mostra α i després B i C. Interseca l’arc amb la circumferència de la mitjana.'
 ],()=>{const b=G(246,364,'B'),c=G(446,364,'C'),r=seg(b,c,'BC'),arc=arcCarrier(b,c,45),as=meet(arc,cir(mid(b,c),180)).filter(p=>p.y<b.y&&inside(p));
-return either([b,c,r,...samples(['m',180]),...angleSample(45)],as.map(a=>[seg(a,b),seg(a,c)]));});
+return either([b,c,r,...samples(['m',180]),...angleSample(45)],as.map(a=>[seg(a,b),seg(a,c)]));}, {requiresArc:true});
 practice('p02-10',8,'Construeix un triangle amb BC=5 cm i altures des d’A i B de 4 i 4,5 cm, respectivament. H dona la primera altura.',[
  'La recta CA és tangent al cercle de centre B i radi 4,5 cm. Des de C, pots trobar els punts de tangència amb el cercle de diàmetre BC.',
  'Traça la paral·lela a BC per H i usa una de les dues tangents per trobar A.'
@@ -391,7 +393,7 @@ const ls=[a,b].map(p=>tang(c,p).find(l=>!sameLine(l,ab))),u=first(...ls);return 
 practice('p18-01',8,'Construeix un triangle amb BC=60 mm, altura des d’A de 40 mm i angle A igual a la mostra α de 60°. Es dona H a la cota de l’altura.',[
  'Traça la paral·lela a BC per H.',
  'Amb Arc capaç tria els dos costats de la mostra α i després B i C. Tria un tall amb la paral·lela i dibuixa els costats.'
-],()=>{const b=G(218,360,'B'),c=G(498,360,'C'),h=G(400,173.33333333333334,'H'),r=seg(b,c,'BC'),arc=arcCarrier(b,c,60),as=meet(para(r,h),arc).filter(inside);return either([b,c,h,r,...angleSample(60)],as.map(a=>[seg(a,b),seg(a,c)]));});
+],()=>{const b=G(218,360,'B'),c=G(498,360,'C'),h=G(400,173.33333333333334,'H'),r=seg(b,c,'BC'),arc=arcCarrier(b,c,60),as=meet(para(r,h),arc).filter(inside);return either([b,c,h,r,...angleSample(60)],as.map(a=>[seg(a,b),seg(a,c)]));}, {requiresArc:true});
 practice('p18-02',8,'Construeix el triangle amb AB=50 mm, C=60° i altura des d’A de 40 mm. El vèrtex C ha de quedar a dalt; es dona l’arc capaç.',[
  'Construeix el cercle de centre A i radi 40 mm. BC n’ha de ser una tangent des de B.',
  'Usa el cercle de diàmetre AB per trobar el contacte. Interseca la recta tangent amb l’arc capaç.'
@@ -425,12 +427,187 @@ practice('p26-01',10,'Construeix un triangle amb A=30°, B=60° i perímetre de 
 ],()=>{const a=G(209,330,'A'),b=G(385,330,'B'),c0=first(ray(a,30),ray(b,120)),c=G(c0.x,c0.y,'C'),p=dist(a,b)+dist(b,c)+dist(c,a),target=448,k=target/p,b2=add(a,mul(v(a,b),k)),c2=add(a,mul(v(a,c),k));
 return picks([a,b,c,...sides(a,b,c),ray(a,23,'pq'),...samples(['P',target])],sideTargets(a,b2,c2));});
 
+practice('p24-02',5,'Construeix el triangle amb A=45°, B=75° i radi de la circumferència inscrita de 30 mm, segons el croquis i la resolució. Situa A a l’esquerra de T i B a la dreta.',[
+ 'I és el centre de la circumferència inscrita i T, el punt de tangència amb la base. Traça la circumferència.',
+ 'Construeix la bisectriu de cada mostra d’angle. Les paral·leles a les bisectrius que passen per I tallen la base en A i B.',
+ 'Per A i B, traça les paral·leles als costats oblics de les mostres. El seu tall és C. Dibuixa els tres costats.'
+],()=>{
+ const t=G(375,350,'T'),i=G(375,260,'I'),base=ray(t,0,'r');
+ const a0=G(73,149,'Vα'),a1=G(140,149,'α₁'),qA=az(a0,45),a2=G(a0.x+(qA.x-a0.x)*.67,a0.y+(qA.y-a0.y)*.67,'α₂');
+ const b0=G(647,149,'Vβ'),b1=G(580,149,'β₁'),q=az(b0,105),b2=G(b0.x+(q.x-b0.x)*.67,b0.y+(q.y-b0.y)*.67,'β₂');
+ const a=first(para(bis(a0,a1,a2),i),base),b=first(para(bis(b0,b1,b2),i),base);
+ const c=first(para(seg(a0,a2),a),para(seg(b0,b2),b));
+ return picks([t,i,base,a0,a1,a2,b0,b1,b2,seg(a0,a1,'αa'),seg(a0,a2,'αb'),seg(b0,b1,'βa'),seg(b0,b2,'βb')],sideTargets(a,b,c),cir(i,dist(i,t)));
+});
+
+practice('p28-01',8,'Construeix els tres triangles encadenats ABC, BCD i CDE segons la resolució de la pàgina 29. Tens AB = 50 mm, una guia de 45° en B i una mostra de 75°. Les altures sobre AB, BC i CD són de 40, 45 i 30 mm, respectivament. La mitjana des de C fins a BD fa 65 mm.',[
+ 'Per B, construeix la perpendicular a AB. Hi pots portar els 40 mm amb Copia un radi. La paral·lela a AB per la marca de dalt talla la guia de 45° en C. Dibuixa AC i BC.',
+ 'Construeix la paral·lela a BC a 22,5 mm, al costat oposat a A. Per copiar aquesta distància, parteix per la meitat la mostra de 45 mm. Talla la paral·lela amb la circumferència de centre C i radi 65 mm. Tria el tall més proper a B: és el punt mitjà M de BD.',
+ 'Prolonga BM fins a la paral·lela a BC que en dista 45 mm, al mateix semiplà, per trobar D. Dibuixa BD i CD.',
+ 'Per C, traça la perpendicular a CD i marca-hi la distància de 30 mm al costat oposat a B. Fes passar per la marca una paral·lela a CD.',
+ 'Amb Arc capaç, tria els dos costats de la mostra de 75°, després C i D en aquest ordre. Talla l’arc amb la paral·lela. Tria el tall més proper a D com a E i dibuixa CE i DE.'
+],()=>{
+ const a=G(135,415,'A'),b=G(335,415,'B'),ab=seg(a,b,'AB'),guide=ray(b,135,'45°');
+ const angled=(l,p,h,side)=>para(l,add(p,mul(ort(norm(l)),side*h)));
+ const c=first(guide,angled(ab,b,160,-1)),bc=seg(b,c);
+ const nearB=(p,q)=>dist(p,b)-dist(q,b);
+ const m=meet(angled(bc,c,90,1),cir(c,260)).sort(nearB)[0];
+ const d=first(line(b,m),angled(bc,c,180,1)),cd=seg(c,d);
+ const e=meet(angleArc(c,d,75),angled(cd,c,120,-1)).sort((p,q)=>dist(p,d)-dist(q,d))[0];
+ const o=G(571,106,'V'),u=add(o,mul(norm(ray(o,0)),86)),w=add(o,mul(norm(ray(o,75)),86));
+ return picks([a,b,ab,guide,o,seg(o,u,'α₁'),seg(o,w,'α₂'),...samples(['h₁ · 40',160],['h₂ · 45',180],['h₃ · 30',120],['m · 65',260])],seg(a,c),bc,seg(b,d),cd,seg(c,e),seg(d,e));
+}, {requiresArc:true});
+
+practice('p30-01',8,'Construeix els quatre triangles encadenats ABC, BCD, CDE i DEF segons la resolució de la pàgina 31. Tens AB = 70 mm. Al primer triangle, AC = 40 mm i ACB = 75°. Al segon, l’altura de C sobre BD és de 63 mm i la de D sobre BC, de 48 mm. Al tercer, CE = 75 mm i la mitjana de C sobre DE fa 70 mm. A l’últim, DF = 72 mm i l’altura d’E sobre DF fa 18 mm.',[
+ 'Sobre AB, copia la mostra de 75° amb Arc capaç. Talla l’arc de la dreta amb la circumferència de centre A i radi 40 mm. El tall és C. Dibuixa AC i BC.',
+ 'BD és tangent a la circumferència de centre C i radi 63 mm. Talla-la amb el cercle de diàmetre BC per trobar els dos punts de tangència. Dibuixa les rectes que passen per B i aquests punts.',
+ 'Per B, traça la perpendicular a BC i copia-hi 48 mm, al costat oposat a A. La paral·lela a BC per la marca talla les dues tangents. Tria el tall més proper a C: és D. Dibuixa BD i CD.',
+ 'El punt mitjà M de DE és a 70 mm de C. També és a 37,5 mm del punt mitjà de CD: la meitat de CE. Parteix la mostra de 75 mm per la meitat i talla les dues circumferències. Reflecteix D respecte de M per obtenir E al costat oposat a B respecte de CD. Dibuixa CE i DE.',
+ 'DF és tangent a la circumferència de centre E i radi 18 mm. Talla-la amb el cercle de diàmetre DE (el mateix que has fet per reflectir D) i tria el contacte al costat oposat a C respecte de DE. Des de D, segueix la recta cap al contacte i marca F a 72 mm. Dibuixa DF i EF.'
+],()=>{
+ const k=2.8,a=G(155,150,'A'),b=G(155,150+70*k,'B'),ab=seg(a,b,'AB');
+ const [c]=meet(angleArc(a,b,75),cir(a,40*k)),bc=seg(b,c);
+ const side=(l,p)=>Math.sign(cross(norm(l),v(l.a,p)));
+ const opposite=(l,ref,p)=>side(l,ref)!==side(l,p);
+ const off=meet(perp(bc,b),cir(b,48*k)).find(p=>opposite(bc,a,p));
+ const d=tang(cir(c,63*k),b).map(t=>first(t,para(bc,off))).sort((p,q)=>dist(p,c)-dist(q,c))[0];
+ const cd=seg(c,d);
+ const e=meet(cir(c,70*k),cir(mid(c,d),37.5*k)).map(m=>add(m,v(d,m))).find(p=>opposite(cd,b,p));
+ const de=seg(d,e),h=meet(cir(e,18*k),diameter(d,e)).find(p=>opposite(de,c,p));
+ const f=add(d,mul(unit(v(d,h)),72*k));
+ const o=G(600,395,'Vα'),u=add(o,mul(norm(ray(o,0)),86)),w=add(o,mul(norm(ray(o,75)),86));
+ const lengths=samplesAt(465,38,...[['AC · 40',40],['hC · 63',63],['hD · 48',48],['CE · 75',75],['mC · 70',70],['DF · 72',72],['hE · 18',18]].map(([label,mm])=>[label,mm*k]));
+ return picks([a,b,ab,o,seg(o,u,'α₁'),seg(o,w,'α₂'),...lengths],seg(a,c),bc,seg(b,d),cd,seg(c,e),de,seg(d,f),seg(e,f));
+}, {requiresArc:true});
+
+const whichSide=(l,p)=>Math.sign(cross(norm(l),v(l.a,p)));
+const oppositeSide=(l,q)=>p=>whichSide(l,q)!==whichSide(l,p);
+const offsetPoint=(l,o,r,choose)=>meet(perp(l,o),cir(o,r)).find(choose);
+const offsetLine=(l,o,r,choose)=>para(l,offsetPoint(l,o,r,choose));
+const reflect=(p,m)=>add(m,v(p,m));
+const nearer=q=>(a,b)=>dist(a,q)-dist(b,q);
+const sampleMillimetres=(k,x,y,...values)=>samplesAt(x,y,...values.map(([label,mm])=>[label,mm*k]));
+
+practice('p03-01',4,'Construeix ABE, ABC i ACD a partir del punt A i de la recta base. B és a la dreta d’A. L’angle BAE és de 60°, l’altura d’E sobre AB fa 60 mm i BE fa 90 mm. L’altura de C sobre AB fa 50 mm i la mitjana d’A sobre BC fa 90 mm. Finalment, AD fa 90 mm i la mitjana d’A sobre CD fa 80 mm.',[
+ 'Per A, traça la perpendicular a la base i copia-hi l’altura de 60 mm cap avall. La paral·lela per aquesta marca talla la guia de 60° en E. Talla la base amb la circumferència de centre E i radi 90 mm. Tria B a la dreta d’A i dibuixa els tres costats d’ABE.',
+ 'El punt mitjà M de BC és en una paral·lela a 25 mm sobre AB. Parteix per la meitat la mostra de 50 mm i copia aquesta distància. Talla la paral·lela amb la circumferència de centre A i radi 90 mm. Tria M a la dreta d’A i reflecteix-hi B per trobar C. Dibuixa AC i BC.',
+ 'El punt mitjà N de CD és a 80 mm d’A i a 45 mm del punt mitjà d’AC. Construeix els dos cercles, fent servir la meitat de la mostra de 90 mm per al segon. Tria N de manera que, en reflectir C respecte de N, D quedi al costat d’AC oposat a B. Dibuixa AD i CD.'
+],()=>{
+ const k=2.5,a=G(205,300,'A'),base=ray(a,0,'r'),guide=ray(a,-60,'60°');
+ const e=first(guide,offsetLine(base,a,60*k,p=>p.y>a.y)),b=meet(base,cir(e,90*k)).find(p=>p.x>a.x);
+ const m=meet(offsetLine(base,a,25*k,p=>p.y<a.y),cir(a,90*k)).find(p=>p.x>a.x),c=reflect(b,m),ac=seg(a,c);
+ const d=meet(cir(a,80*k),cir(mid(a,c),45*k)).map(n=>reflect(c,n)).find(oppositeSide(ac,b));
+ return picks([a,base,guide,...sampleMillimetres(k,470,38,['hE · 60',60],['90 mm',90],['hC · 50',50],['mA · 80',80])],
+  seg(a,b),seg(a,e),seg(b,e),ac,seg(b,c),seg(a,d),seg(c,d));
+});
+
+practice('p04-01',8,'Construeix els triangles ABC, ACD i ADE. El segment vertical AB fa 80 mm. Al primer triangle, ACB és de 30° i la mitjana de C fa 95 mm. Al segon, l’altura de D sobre AC fa 85 mm i la seva mitjana fa 90 mm. A l’últim, AED és de 75° i l’altura d’E sobre AD fa 80 mm.',[
+ 'Amb la mostra α, construeix l’arc de 30° sobre B→A (a la dreta del tauler). Talla’l amb el cercle centrat al punt mitjà d’AB i radi 95 mm. Tria C per damunt de B i dibuixa AC i BC.',
+ 'Per A, traça la perpendicular a AC i copia-hi 85 mm al costat oposat a B. La paral·lela a AC per la marca talla la circumferència de centre el punt mitjà d’AC i radi 90 mm. Tria D més proper a C. Dibuixa AD i CD.',
+ 'Construeix l’arc de 75° amb la mostra β sobre D→A, al costat oposat a C. Talla’l amb la paral·lela a AD a 80 mm d’aquest costat. Tria E més proper a D i dibuixa AE i DE.'
+],()=>{
+ const k=2.5,a=G(255,366,'A'),b=G(255,166,'B'),ab=seg(a,b,'AB');
+ const c=meet(angleArc(b,a,30),cir(mid(a,b),95*k)).find(p=>p.y<b.y),ac=seg(a,c);
+ const d=meet(offsetLine(ac,a,85*k,oppositeSide(ac,b)),cir(mid(a,c),90*k)).sort(nearer(c))[0],ad=seg(a,d);
+ const e=meet(angleArc(d,a,75),offsetLine(ad,a,80*k,oppositeSide(ad,c))).sort(nearer(d))[0];
+ const lengths=sampleMillimetres(k,25,42,['mC · 95',95],['hD · 85',85],['mD · 90',90],['hE · 80',80]);
+ return picks([a,b,ab,...lengths,...angleSample(30,595,163,'α'),...angleSample(75,595,346,'β')],
+  ac,seg(b,c),ad,seg(c,d),seg(a,e),seg(d,e));
+}, {requiresArc:true});
+
+practice('p05-01',9,'Construeix ABC, BCD i ACE. AB fa 90 mm i les mitjanes d’A i B del primer triangle fan 80 i 85 mm. BD fa 105 mm i l’altura de B sobre CD fa 100 mm. A l’últim triangle, CAE = 30° i AEC = 45°.',[
+ 'Triseca les mostres de 80 i 85 mm. El baricentre G és al tall, per damunt d’AB, dels cercles de centres A i B i radis 2/3 de les mitjanes respectives.',
+ 'Troba el punt mitjà H d’AB. A la recta HG, des de H i cap a G, transporta la distància HG tres vegades amb el compàs; la tercera marca és C. Dibuixa AC i BC.',
+ 'CD és tangent a la circumferència de centre B i radi 100 mm. Talla-la amb el cercle de diàmetre BC i dibuixa les dues tangents per C. Talla-les amb la circumferència de centre B i radi 105 mm. Al costat de BC oposat a A, tria D més allunyat de C. Dibuixa BD i CD.',
+ 'Construeix un triangle equilàter auxiliar sobre AC al costat oposat a B. La bisectriu de l’angle de 60° en A és la recta d’AE.',
+ 'Amb la mostra de 45°, traça l’arc capaç sobre A→C, al costat oposat a B. El tall amb la bisectriu, diferent d’A, és E. Dibuixa AE i CE.'
+],()=>{
+ const k=2.6,a=G(265,439,'A'),b=G(265+90*k,439,'B'),ab=seg(a,b,'AB'),h=mid(a,b);
+ const g=meet(cir(a,80*k*2/3),cir(b,85*k*2/3)).find(p=>p.y<a.y),c=add(h,mul(v(h,g),3)),bc=seg(b,c),ac=seg(a,c);
+ const d=tang(cir(b,100*k),c).flatMap(l=>meet(l,cir(b,105*k))).filter(oppositeSide(bc,a)).sort(nearer(c)).at(-1);
+ const aux=eqThird(c,a,1),ae=bis(a,c,aux);
+ const e=meet(angleArc(a,c,45),ae).find(p=>dist(p,a)>EPS);
+ const lengths=sampleMillimetres(k,430,31,['mA · 80',80],['mB · 85',85],['hB · 100',100],['BD · 105',105]);
+ return picks([a,b,ab,...lengths,...angleSample(45,590,345)],ac,bc,seg(b,d),seg(c,d),seg(a,e),seg(c,e));
+}, {requiresArc:true});
+
+practice('p06-01',8,'Construeix els tres triangles ABC, BCD i CDE. AB fa 70 mm. Al primer triangle, AC fa 40 mm i la mitjana d’A sobre BC fa 50 mm. Al segon, BD fa 40 mm i BDC és de 60°. Al tercer, DE fa 80 mm i la mitjana de C sobre DE fa 40 mm.',[
+ 'Amb centre A, traça la circumferència de radi 50 mm. Amb centre el punt mitjà d’AB, traça la de radi 20 mm, la meitat d’AC. El tall per damunt d’AB és M. Reflecteix B respecte de M per trobar C. Dibuixa AC i BC.',
+ 'Amb l’angle donat, traça l’arc capaç de 60° sobre C→B, al costat oposat a A. Talla’l amb la circumferència de centre B i radi 40 mm per trobar D. Dibuixa BD i CD.',
+ 'El punt mitjà de DE és a 40 mm de C i a la meitat de DE, també 40 mm, de D. Talla els dos cercles, reflecteix D respecte de cada intersecció i pren E al costat de CD oposat a B. Dibuixa CE i DE.'
+],()=>{
+ const k=3.8,a=G(210,406,'A'),b=G(210+70*k,406,'B'),ab=seg(a,b,'AB');
+ const m=meet(cir(a,50*k),cir(mid(a,b),20*k)).find(p=>p.y<a.y),c=reflect(b,m);
+ const [d]=meet(angleArc(c,b,60),cir(b,40*k)),cd=seg(c,d);
+ const e=meet(cir(c,40*k),cir(d,40*k)).map(q=>reflect(d,q)).find(oppositeSide(cd,b));
+ return picks([a,b,ab,...sampleMillimetres(k,385,38,['40 mm',40],['50 mm',50],['80 mm',80]),...angleSample(60,585,383)],
+  seg(a,c),seg(b,c),seg(b,d),cd,seg(c,e),seg(d,e));
+}, {requiresArc:true});
+
+practice('p22-02',4,'Construeix un triangle amb angles de 45° en A i 60° en B, i amb una mitjana de 60 mm des de C. Aquest tauler segueix el croquis i la resolució de la pàgina 23. L’enunciat imprès repeteix les dades de la pàgina 20, exercici 2.',[
+ 'Sobre la base provisional AB₀, les guies de 45° i 60° es tallen en C₀. Troba M₀, el punt mitjà d’AB₀.',
+ 'Des de M₀, en direcció a C₀, marca U a 60 mm amb Copia un radi. La paral·lela a la base per U talla la guia de 45° en C.',
+ 'La paral·lela a B₀C₀ per C talla la base en B. Dibuixa els tres costats. El triangle obtingut és semblant al provisional i la seva mitjana fa 60 mm.'
+],()=>{
+ const k=2.7,a=G(207,384,'A'),b0=G(350,384,'B₀'),r=ray(a,0,'r'),s=ray(a,45,'45°'),t=ray(b0,120,'60°');
+ const c0=first(s,t),m=mid(a,b0),u=add(m,mul(unit(v(m,c0)),60*k)),c=first(s,para(r,u)),b=first(r,para(line(b0,c0),c));
+ return picks([a,b0,r,s,t,...sampleMillimetres(k,45,43,['m · 60',60])],sideTargets(a,b,c));
+});
+
+practice('p32-01',9,'Construeix els cinc triangles ABC, BCD, CDE, DEF i BDG seguint la resolució de la pàgina 33. Al primer, A = 75°, B = 30° i l’altura de C fa 45 mm. Al segon, l’altura de D sobre BC fa 35 mm i la mitjana de B fa 70 mm. Al tercer, les mitjanes de C i D fan 54 i 63 mm. Al quart, les altures d’E sobre DF i de F sobre DE fan 70 i 60 mm. A l’últim, BGD = 105° i l’altura de G sobre BD fa 20 mm.',[
+ 'Per A, copia l’altura de 45 mm sobre una perpendicular a la base. La paral·lela per la marca talla la guia de 75° en C. Traça per C la paral·lela al segment inclinat de la mostra de 30° per trobar B a la base. Dibuixa AB, AC i BC.',
+ 'El punt mitjà M de CD és en una paral·lela a 17,5 mm de BC, al costat oposat a A. Talla-la amb el cercle de centre B i radi 70 mm. Tria el tall més proper a C i reflecteix C respecte de M per obtenir D. Dibuixa BD i CD.',
+ 'Triseca les mostres de 54 i 63 mm. El baricentre de CDE és al tall dels cercles de centres C i D i radis 2/3 de les mitjanes respectives, al costat de CD oposat a B. Des del punt mitjà de CD, porta tres vegades amb el compàs la distància fins al baricentre, en la mateixa direcció, per trobar E. Dibuixa CE i DE.',
+ 'DF és tangent a la circumferència de centre E i radi 70 mm. Fes servir el cercle de diàmetre DE per obtenir els contactes. Talla les tangents des de D amb la paral·lela a DE situada a 60 mm al costat oposat a C. Tria F més proper a E i dibuixa DF i EF.',
+ 'Copia l’angle de 105° sobre D→B per construir l’arc al costat oposat a C. Talla’l amb la paral·lela a BD situada a 20 mm del mateix costat. Tria G més proper a B i dibuixa BG i DG.'
+],()=>{
+ const k=2.7,a=G(200,443,'A'),r=ray(a,0,'r'),guide=ray(a,75,'75°');
+ const c=first(guide,offsetLine(r,a,45*k,p=>p.y<a.y)),b=first(r,ray(c,150)),bc=seg(b,c);
+ const m=meet(offsetLine(bc,c,17.5*k,oppositeSide(bc,a)),cir(b,70*k)).sort(nearer(c))[0],d=reflect(c,m),cd=seg(c,d);
+ const g0=meet(cir(c,36*k),cir(d,42*k)).find(oppositeSide(cd,b)),md=mid(c,d),e=add(md,mul(v(md,g0),3)),de=seg(d,e);
+ const f=tang(cir(e,70*k),d).map(t=>first(t,offsetLine(de,e,60*k,oppositeSide(de,c)))).sort(nearer(e))[0];
+ const bd=seg(b,d),g=meet(angleArc(d,b,105),offsetLine(bd,b,20*k,oppositeSide(bd,c))).sort(nearer(b))[0];
+ const o=G(668,330,'Vβ'),s=add(o,mul(norm(ray(o,150)),76)),h=G(601,330);
+ const lengths=sampleMillimetres(k,510,25,['hC · 45',45],['hD · 35',35],['70 mm',70],['mC · 54',54],['mD · 63',63],['hF · 60',60],['hG · 20',20]);
+ return picks([a,r,guide,o,seg(o,h,'β₁'),seg(o,s,'β₂'),...angleSample(105,585,455),...lengths],
+  seg(a,b),seg(a,c),bc,bd,cd,seg(c,e),de,seg(d,f),seg(e,f),seg(b,g),seg(d,g));
+}, {requiresArc:true});
+
+practice('p34-01',13,'Reconstrueix la figura de sis triangles de la pàgina 34, segons la resolució. ABC: AB = 55 mm, ACB = 60° i altura d’A sobre BC de 48 mm. ACG: circumradi de 35 mm i CAG = 45°. BCD: mitjanes de C i B de 60 i 51 mm. CDE: angle CDE = 30° i mitjana de D de 77 mm. CEF: angle CFE = 30° i mitjana de F de 50 mm. DEH: angle EDH = 60° i radi inscrit de 20 mm.',[
+ 'Per obtenir C, traça l’arc de 60° sobre A→B i les tangents des de B a la circumferència de centre A i radi 48 mm. Tria el tall de l’arc i una tangent que té la projecció dins del segment AB. Dibuixa AC i BC.',
+ 'Per a ACG, el circumcentre O és al tall dels cercles de radi 35 mm amb centres A i C. Tria O al costat oposat a B respecte d’AC. Traça la circumferència de centre O. Per A, fes la perpendicular a AC. Marca on talla la circumferència de 48 mm al costat d’O i usa aquest punt per bisecar l’angle recte. La bisectriu talla la circumferència de centre O en G, a més d’A. Dibuixa AG i CG.',
+ 'Per obtenir D, troba el baricentre de BCD amb els 2/3 de les mostres de 60 i 51 mm, amb centre C i B respectivament. Tria’l al costat de BC oposat a A. A la recta del punt mitjà de BC al baricentre, triplica amb el compàs la distància fins al baricentre. Dibuixa BD i CD.',
+ 'En D, construeix el traç de DE: fes un equilàter sobre CD al costat oposat a B i biseca l’angle en D. El punt mitjà de CE és a 77 mm de D i sobre la paral·lela a DE pel punt mitjà de CD. Reflecteix-hi C per obtenir E al costat de CD oposat a B. Dibuixa CE i DE.',
+ 'Per a CEF, copia la mostra de 30° sobre C→E per fer l’arc al costat oposat a D. Talla’l amb el cercle de radi 50 mm amb centre al punt mitjà de CE. Tria F més proper a E i dibuixa CF i EF.',
+ 'Per a DEH, fes un equilàter sobre DE al costat oposat a C per obtenir el traç de DH. Biseca l’angle en D i talla la bisectriu amb la paral·lela a DE a 20 mm, al costat de DH. És l’incentre I. Dibuixa el cercle inscrit i la tangent des d’E diferent de DE; talla DH en H. Dibuixa DH i EH.'
+],()=>{
+ const k=3,a=G(225,440,'A'),b=G(225+55*k,440,'B'),ab=seg(a,b,'AB');
+ const c=tang(cir(a,48*k),b).flatMap(l=>meet(l,angleArc(a,b,60))).find(p=>p.x>a.x+EPS&&p.x<b.x-EPS),ac=seg(a,c),bc=seg(b,c);
+ const o=meet(cir(a,35*k),cir(c,35*k)).find(oppositeSide(ac,b));
+ const n=offsetPoint(ac,a,48*k,oppositeSide(ac,b)),g=meet(bis(a,c,n),cir(o,35*k)).find(p=>dist(p,a)>EPS);
+ const j=meet(cir(c,40*k),cir(b,34*k)).find(oppositeSide(bc,a)),mb=mid(b,c),d=add(mb,mul(v(mb,j),3)),cd=seg(c,d);
+ const de0=bis(d,c,eqThird(d,c,1));
+ const e=meet(para(de0,mid(c,d)),cir(d,77*k)).map(m=>reflect(c,m)).find(oppositeSide(cd,b)),de=seg(d,e),ce=seg(c,e);
+ const f=meet(angleArc(c,e,30),cir(mid(c,e),50*k)).sort(nearer(e))[0];
+ const u=[eqThird(d,e,1),eqThird(e,d,1)].find(oppositeSide(de,c)),dh=line(d,u);
+ const i=first(bis(d,e,u),offsetLine(de,d,20*k,oppositeSide(de,c)));
+ const h=first(tang(cir(i,20*k),e).find(l=>!sameLine(l,de)),dh);
+ const lengths=sampleMillimetres(k,18,34,['hA · 48',48],['R · 35',35],['mC · 60',60],['mB · 51',51],['mD · 77',77],['r · 20',20],['mF · 50',50]);
+ return picks([a,b,ab,...lengths,...angleSample(60,595,363,'α'),...angleSample(30,595,436,'β')],
+  ac,bc,seg(a,g),seg(c,g),seg(b,d),cd,ce,de,seg(c,f),seg(e,f),seg(d,h),seg(e,h));
+}, {requiresArc:true});
+
 const arcLesson=construct('Arc capaç de 60°','Construeix la circumferència que conté l’arc capaç de 60° sobre AB, al costat de dalt. Es dona la tangent t en A, que fa 60° amb AB.', 'arc', [
  'El radi per A és perpendicular a la tangent t. Traça aquesta perpendicular per A.',
  'El centre ha d’estar a la mateixa distància d’A i B. Traça la mediatriu d’AB i marca on talla la perpendicular.',
  'Traça la circumferència d’aquest centre que passa per A. En completar el repte, es ressaltarà només l’arc buscat.'
 ],()=>{const a=G(253,295,'A'),b=G(469,295,'B'),ab=seg(a,b,'AB'),t=ray(a,-60,'t'),arc=angleArc(a,b,60);return {...picks([a,b,ab,t],cir(arc.c,arc.r)),illustration:arc};});
-if(typeof document==='undefined'){module.exports={T,levels,pt,line,cir,seg,dist,mid,med,perp,para,bis,meet,same,diameter,triCenters,eqThird,trisect,tang,radical,parab,angleArc,sourceAngles,arcLesson,practiceBoards,boardView,boardZoom};}
+// Keep the two dossiers separate (including their progress), while sharing the board engine.
+const extensionFactory=typeof document==='undefined'?require('./extension.js'):makeExtension;
+const extension=extensionFactory({pt,seg,line,cir,dist,mid,med,perp,para,meet,first,add,mul,v,dot,cross,unit,ort,ld,same,fixed,either,samplesAt});
+const extensionBoards=extension.boards,extensionCatalog=extension.catalog;
+const allBoards={...practiceBoards,...extensionBoards};
+if(typeof document==='undefined'){module.exports={T,levels,pt,line,cir,seg,dist,mid,med,perp,para,bis,meet,same,diameter,triCenters,eqThird,trisect,tang,radical,parab,angleArc,sourceAngles,arcLesson,practiceBoards,extensionBoards,extensionCatalog,boardView,boardZoom};}
 else {
 const $=id=>document.getElementById(id);
 const on=(id,fn)=>$(id).addEventListener('click',fn);
@@ -446,25 +623,28 @@ let arcHits=[],arcChoices=[],arcSource=null,arcPreview=null;
 function resetArc(){arcHits=[];arcChoices=[];arcSource=null;arcPreview=null;}
 const angleLabel=deg=>new Intl.NumberFormat('ca',{maximumFractionDigits:2}).format(deg)+'°';
 let courseStage=stage;
-const practiceIds=Object.keys(practiceBoards);
+const practiceIds=Object.keys(allBoards);
+const extensionIds=Object.keys(extensionBoards);
 const arcStage=levels.length+1;
 const practiceFirst=arcStage+1;
 const practiceIndex=id=>practiceFirst+practiceIds.indexOf(id);
 const inPractice=()=>stage>=practiceFirst;
 const inArcLesson=()=>stage===arcStage;
 const practiceId=()=>practiceIds[stage-practiceFirst];
-const current=()=>inPractice()?practiceBoards[practiceId()]:inArcLesson()?arcLesson:levels[stage];
+const inExtension=()=>inPractice()&&Boolean(extensionBoards[practiceId()]);
+const current=()=>inPractice()?allBoards[practiceId()]:inArcLesson()?arcLesson:levels[stage];
 let earnedArc=saved.earnedArc===true;
-const arcRequired=id=>id==='p02-09'||id==='p18-01';
-const availablePractice=board=>unlocked>=board.min&&(!arcRequired(board.id)||earnedArc);
+const availablePractice=board=>board.allTools||(unlocked>=board.min&&(!board.requiresArc||earnedArc));
 const catalog=typeof compasCatalog==='undefined'?[]:compasCatalog;
-const completedPractice=new Set(Array.isArray(saved.practice)?saved.practice.filter(id=>practiceBoards[id]):[]);
+const completedPractice=new Set(Array.isArray(saved.practice)?saved.practice.filter(id=>allBoards[id]):[]);
 const free=()=>stage===levels.length;
-let selectedPractice=String(saved.selectedPractice||practiceIds[0]||'');
-function persist(){try{localStorage.setItem(key,JSON.stringify({unlocked,stage:courseStage,earnedArc,practice:[...completedPractice],selectedPractice}));}catch{/* File views and private tabs can disable storage. */}}
+let selectedPractice=String(saved.selectedPractice||Object.keys(practiceBoards)[0]||'');
+let selectedExtension=String(saved.selectedExtension||extensionIds[0]||'');
+function persist(){try{localStorage.setItem(key,JSON.stringify({unlocked,stage:courseStage,earnedArc,practice:[...completedPractice],selectedPractice,selectedExtension}));}catch{/* File views and private tabs can disable storage. */}}
 T.point=tool('Punt lliure','',['Toca el tauler per posar un punt. Amb el teclat, enfoca el tauler, mou el cursor amb les fletxes i prem Retorn.'],()=>[]);
 const chapter=i=>i<5?'Fonaments':i<12?'Polígons i llocs geomètrics':i<15?'Tangències i potència':'Còniques';
 const activeTools=()=>{
+ if(inExtension())return [...new Set([...base,...levels.map(l=>l.reward),'arc','point'])];
  const limit=inArcLesson()?8:Math.min(unlocked,stage);
  const earned=levels.slice(0,limit).map(l=>l.reward);
  return [...base,...earned,...(earnedArc&&stage>=8&&!inArcLesson()?['arc']:[]),...(free()||state.freePointLine?['point']:[])];
@@ -478,23 +658,24 @@ function status(s='',ok=false){
 }
 function remember(){sessions[stage]={state,objects:[...objects],history:[...history],seq,hintNo,active,marks:[...marks],done};}
 function go(i,move=false){
- const board=practiceBoards[practiceIds[i-practiceFirst]];
+ const board=allBoards[practiceIds[i-practiceFirst]];
  if(i<0||(i<arcStage?i>unlocked:i===arcStage?unlocked<8:!board||!availablePractice(board)))return;
  if(objects)remember();stage=i;
  const old=sessions[i]; if(old){({state,objects,history,seq,hintNo,active,marks,done}=old);picked=[];}else addInitial();
  if(!inPractice()&&!inArcLesson())courseStage=stage;
+ else if(inExtension())selectedExtension=practiceId();
  else if(inPractice())selectedPractice=practiceId();
  resetArc();resetView();persist();showLevel();if(move){$('title').setAttribute('tabindex','-1');$('title').focus({preventScroll:true});$('title').scrollIntoView({block:'nearest'});}
 }
 function showLevel(){
- const l=current();const info=inPractice()?catalog.find(row=>row.id===l.id):null;
- $('unit').textContent=free()?'TALLER OBERT':inPractice()?'PRÀCTICA · PÀGINA '+info.page+' · EXERCICI '+info.exercise:inArcLesson()?'REPTE D’EINA · ARC CAPAÇ':chapter(stage).toUpperCase()+' · REPTE '+(stage+1)+' DE '+levels.length;
+ const l=current();const info=inPractice()?(inExtension()?extensionCatalog:catalog).find(row=>row.id===l.id):null;
+ $('unit').textContent=free()?'TALLER OBERT':inPractice()?(inExtension()?'ESCALA I EQUIVALÈNCIA':'PRÀCTICA')+' · PÀGINA '+info.page+' · EXERCICI '+info.exercise:inArcLesson()?'REPTE D’EINA · ARC CAPAÇ':chapter(stage).toUpperCase()+' · REPTE '+(stage+1)+' DE '+levels.length;
  $('title').textContent=free()?'Taller lliure':inPractice()?info.title:l.title;
  $('goal').textContent=free()?'Combina totes les eines que has guanyat. Afegeix punts lliures i prova les teves pròpies construccions.':l.goal;
  document.querySelector('.auto-note').hidden=free();$('hint').hidden=free();$('next').textContent=inArcLesson()?'Continua el curs':stage===7&&!earnedArc?'Repte de l’arc de 60°':stage===levels.length-1?'Obre el taller lliure':'Repte següent';
  status(done?successText():'',done);render();
 }
-function successText(){return inPractice()?'Repte de pràctica completat! No desbloqueja cap eina nova.':'Construcció correcta! Eina desbloquejada: '+T[current().reward].name+'.';}
+function successText(){return inPractice()?'Repte de pràctica completat! '+(current().result?current().result+' ':'')+'No desbloqueja cap eina nova.':'Construcció correcta! Eina desbloquejada: '+T[current().reward].name+'.';}
 function node(tag,attrs={},label=''){const e=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);if(label)e.textContent=label;return e;}
 function toolSymbol(key){
  const [result,guide,points]=symbols[key];
@@ -570,7 +751,7 @@ function renderRoute(){
 function renderPractice(){
  const menu=$('practiceCatalog');menu.replaceChildren();
  const summary=$('practice').querySelector('summary');
- summary.textContent='Pràctica · '+completedPractice.size+'/'+practiceIds.length+' fets';
+ summary.textContent='Pràctica · '+Object.keys(practiceBoards).filter(id=>completedPractice.has(id)).length+'/'+Object.keys(practiceBoards).length+' fets';
  for(const item of catalog){
   const option=document.createElement('option');
   const board=practiceBoards[item.id];
@@ -579,15 +760,28 @@ function renderPractice(){
  }
  if(catalog.some(row=>row.id===selectedPractice))menu.value=selectedPractice;
  const info=catalog.find(row=>row.id===menu.value);
- const button=$('openPractice');$('backCourse').hidden=!inPractice();button.disabled=true;
+ const button=$('openPractice');$('backCourse').hidden=!inPractice()||inExtension();button.disabled=true;
  if(!info){$('practiceInfo').textContent='El catàleg no està disponible.';return;}
  const board=practiceBoards[info.id];
  let detail;
  if(board){
-  detail=unlocked<board.min?'Supera el nivell '+board.min+' del curs per jugar-hi.':arcRequired(info.id)&&!earnedArc?'Completa el repte de l’arc capaç de 60° per obtenir l’eina.':completedPractice.has(info.id)?'Ja l’has completat. El pots repetir.':'Disponible per jugar.';
+  detail=unlocked<board.min?'Supera el nivell '+board.min+' del curs per jugar-hi.':board.requiresArc&&!earnedArc?'Completa el repte de l’arc capaç de 60° per obtenir l’eina.':completedPractice.has(info.id)?'Ja l’has completat. El pots repetir.':'Disponible per jugar.';
  }else detail=info.difficulty==='En revisió'?'Dades pendents de revisar.':'Encara no és jugable.';
  $('practiceInfo').textContent=info.difficulty+' · '+detail+' Eines: '+info.tools.join(', ')+'.'+(!board?' '+info.note:'');
  button.disabled=!board||!availablePractice(board);
+}
+function renderExtension(){
+ const menu=$('extensionCatalog');menu.replaceChildren();
+ $('extension').querySelector('summary').textContent='Escales, proporcions i equivalència · '+extensionIds.filter(id=>completedPractice.has(id)).length+'/'+extensionIds.length+' fets';
+ for(const item of extensionCatalog){
+  const option=document.createElement('option');
+  option.value=item.id;option.textContent=(completedPractice.has(item.id)?'✓ ':'')+'P. '+item.page+' · '+item.exercise+' · '+item.title;menu.append(option);
+ }
+ if(extensionBoards[selectedExtension])menu.value=selectedExtension;
+ const info=extensionCatalog.find(row=>row.id===menu.value);
+ $('extensionInfo').textContent=info?(completedPractice.has(info.id)?'Ja l’has completat. El pots repetir. ':'Disponible des del principi. ')+'Totes les eines del curs són disponibles. Eines suggerides: '+info.tools.join(', ')+'.':'';
+ $('openExtension').disabled=!info;
+ $('backExtension').hidden=!inExtension();
 }
 function accept(o,k){return k==='t'?o.k!=='p':k==='l'?isLine(o):o.k===k;}
 function renderControls(){
@@ -618,7 +812,7 @@ function renderControls(){
  $('hints').hidden=!hintNo||free();
  if(!free()){const list=document.createElement('ol');for(const h of current().hints.slice(0,hintNo)){const li=document.createElement('li');li.textContent=h;list.append(li);}$('hints').replaceChildren(list);$('hint').disabled=done||hintNo>=current().hints.length;}
 }
-function render(full=true){if(full){renderRoute();renderPractice();}renderBoard();renderControls();}
+function render(full=true){if(full){renderRoute();renderPractice();renderExtension();}renderBoard();renderControls();}
 function choose(k){if(done||!activeTools().includes(k))return;const keep=document.activeElement?.id==='tool-'+k;active=k;picked=[];resetArc();keyboardPoint=null;panMode=false;drag=null;updateViewport();status();render(false);if(keep)$('tool-'+k)?.focus();}
 function create(out){
  const start=objects.length;
@@ -666,7 +860,7 @@ function placePoint(p){
  const onLevel=Boolean(state.freePointLine);
  if(!create([{...pt(p.x,p.y),freeSeed:onLevel}])){status('Ja hi ha un punt en aquesta posició.');return;}
  if(onLevel)active='line';
- keyboardPoint=null;status();render(false);
+ keyboardPoint=null;status();if(!updateCompletion())render(false);
 }
 const plane=$('plane');
 plane.addEventListener('click',e=>{
@@ -733,6 +927,9 @@ on('next',()=>go(inArcLesson()?Math.max(8,courseStage):stage===7&&!earnedArc?arc
 $('practiceCatalog').addEventListener('change',e=>{selectedPractice=e.target.value;persist();renderPractice();$('practiceCatalog').focus();});
 on('openPractice',()=>{if(practiceBoards[selectedPractice])go(practiceIndex(selectedPractice),true);});
 on('backCourse',()=>go(courseStage,true));
+$('extensionCatalog').addEventListener('change',e=>{selectedExtension=e.target.value;persist();renderExtension();$('extensionCatalog').focus();});
+on('openExtension',()=>{if(extensionBoards[selectedExtension])go(practiceIndex(selectedExtension),true);});
+on('backExtension',()=>go(courseStage,true));
 addEventListener('keydown',e=>{if(e.key==='Escape'&&picked.length){picked=[];resetArc();status();render(false);}});
 if(matchMedia('(max-width:780px)').matches)$('route').open=false;
 go(stage);

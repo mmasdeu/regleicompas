@@ -36,7 +36,7 @@ Amb Node.js, executa des de l'arrel:
 
 ## Pràctica del dossier
 
-L'apartat **Pràctica** inclou les 49 fitxes del dossier *exercicisgeometria.pdf*. Hi ha 39 taulers jugables i 10 fitxes encara sense tauler; d'aquestes, vuit són figures compostes i dues tenen dades contradictòries o duplicades. Les fitxes indiquen les eines i el nivell recomanat. El progrés de pràctica es desa a banda i no desbloqueja eines.
+L'apartat **Pràctica** inclou les 49 fitxes del dossier *exercicisgeometria.pdf*. Les 49 fitxes tenen un tauler jugable, incloses les vuit figures de triangles encadenats. Quan l’enunciat imprès i el dibuix difereixen, les fitxes 2 de les pàgines 22 i 24 indiquen explícitament que segueixen el croquis i la resolució. Les figures de les pàgines 28, 30, 32 i 34 segueixen les branques de les resolucions corresponents. Les fitxes indiquen les eines i el nivell recomanat. El progrés de pràctica es desa a banda i no desbloqueja eines.
 
 El repte de 90° continua donant **Cercle de diàmetre**. El repte separat de 60° dona **Arc capaç**. Toca els dos costats d’un angle dibuixat amb rectes o segments, allunyant-te una mica del vèrtex. Tria després els dos extrems del segment on vols aplicar-lo. Si la selecció per nom deixa dos angles possibles, tria entre l’angle i el seu suplement. El sector ressaltat indica quin s’ha copiat: no s’han d’introduir graus. Inverteix l’ordre dels extrems per triar l’altre costat. L'eina **Intersecció** només compta els punts del traç de l'arc, no els de la resta del cercle.
 
@@ -46,9 +46,48 @@ Proves de construccions, fitxes de pràctica i de l'arc capaç:
 
     node tests/constructions.cjs
     node tests/practice.cjs
+    node tests/projects.cjs
 
 ## Punt lliure i zoom del tauler
 
 Al repte **Tres parts iguals**, parteixes només d'AB. Col·loca U₁ fora de la recta AB i prou a prop d'A perquè hi càpiguen les tres marques del compàs. La recta auxiliar i les marques les construeixes tu.
 
 Els controls **−** i **+** ajusten el zoom. Amb **Mou el tauler**, pots arrossegar la vista sense dibuixar; torna a prémer el botó o tria una eina per reprendre el traçat. **Vista inicial** recupera l'enquadrament complet. Amb el focus al tauler, les fletxes desplacen la vista en mode de moviment; amb **Punt lliure**, mouen el cursor i **Retorn** col·loca el punt.
+
+## Dossier 7 i 8 · Escales, proporcionalitat i equivalència
+
+L'apartat **Escales, proporcions i equivalència** conté 37 reptes digitals
+adaptats del dossier 7 i 8: els exercicis numerats, les onze fitxes de
+proporcionalitat de les dues pàgines escanejades i els reptes de transformacions.
+Els exercicis amb dos procediments o dues parts s'han separat perquè es
+puguin practicar tots dos. El tauler proporciona els segments de mostra i
+les figures necessàries; no incorpora el PDF original.
+
+- Totes les eines existents, inclòs el punt lliure i l'arc capaç, són accessibles
+  en aquest apartat encara que el curs tingui zero nivells superats.
+- Cada repte té pistes i es valida automàticament quan el resultat està construït.
+  Els exercicis amb diverses solucions (per exemple un quadrat o rectangle
+  equivalent) comproven les longituds, les àrees i la forma, en comptes de
+  limitar el resultat a un únic conjunt de coordenades. Quan l'enunciat
+  fixa un costat o una recta, es manté aquesta restricció.
+- L'exercici 27 no mostra les cotes promeses al PDF: el repte apareix
+  explícitament com a adaptació, amb AB = 20 m en una figura auxiliar
+  a 1:100 per construir-la a 1:200. Les mostres gràfiques sense cotes han
+  estat redibuixades a una mida adequada al tauler.
+- El progrés es desa per separat de l'itinerari i de la pràctica de triangles.
+  No es guanyen eines ni s'incrementa el progrés del curs.
+
+Proves del nou apartat:
+
+    node tests/extension.cjs
+
+Les proves del dossier anterior i del curs continuen sent aplicables.
+
+Amb Playwright i Chromium instal·lats, i el servidor local de prova en marxa,
+també es pot repetir la prova de mòbil (obertura dels 37 taulers i quatre
+construccions fetes amb la interfície real):
+
+    node tests/mobile-extension.cjs
+
+Opcionalment, `COMPAS_URL` indica l'URL de prova i `CHROMIUM` el camí
+d'un executable Chromium alternatiu.

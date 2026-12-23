@@ -290,81 +290,78 @@ const compasCatalog = [
   "id": "p03-01",
   "page": 3,
   "exercise": 1,
-  "difficulty": "Avançat",
-  "title": "Figura de triangles amb base AB i vèrtexs C, D i E",
+  "difficulty": "Projecte",
+  "title": "Tres triangles des d’un punt de la base",
   "tools": [
    "Recta",
    "Segment",
+   "Compàs",
    "Copia un radi",
    "Intersecció",
    "Punt mitjà",
    "Perpendicular",
-   "Paral·lela",
-   "Mostra o còpia d’angle"
+   "Paral·lela"
   ],
   "min": 4,
-  "note": "Convertir el croquis en dades vectorials, no usar-lo com a plantilla a escala."
+  "note": "Altura, distància i dues construccions amb mitjanes. La guia de 60° ja ve donada."
  },
  {
   "id": "p04-01",
   "page": 4,
   "exercise": 1,
-  "difficulty": "Avançat",
-  "title": "Figura encadenada a partir del costat vertical AB",
+  "difficulty": "Projecte",
+  "title": "Tres triangles a partir del segment vertical AB",
   "tools": [
-   "Recta",
    "Segment",
    "Copia un radi",
    "Intersecció",
    "Punt mitjà",
-   "Mediatriu",
    "Perpendicular",
    "Paral·lela",
-   "Mostra o còpia d’angle",
    "Arc capaç"
   ],
   "min": 8,
-  "note": "Verificar el sentit dels angles del croquis abans de publicar."
+  "note": "Segueix els semiplans del croquis. Requereix l’eina Arc capaç."
  },
  {
   "id": "p05-01",
   "page": 5,
   "exercise": 1,
-  "difficulty": "Avançat",
-  "title": "Figura amb base AB, dues mitjanes al triangle central i costats laterals",
+  "difficulty": "Projecte",
+  "title": "Tres triangles amb dues mitjanes, una altura i dos angles",
   "tools": [
    "Recta",
    "Segment",
+   "Compàs",
    "Copia un radi",
    "Intersecció",
    "Punt mitjà",
-   "Mediatriu",
-   "Perpendicular",
-   "Paral·lela",
-   "Trisecció",
-   "Mostra o còpia d’angle",
+   "Cercle de diàmetre",
+   "Triseca un segment",
+   "Bisectriu",
+   "Triangle equilàter",
    "Arc capaç"
   ],
   "min": 9,
-  "note": "Separar en tres etapes i fixar el costat de cada afegit."
+  "note": "El punt de partida és AB = 90 mm. Requereix l’eina Arc capaç."
  },
  {
   "id": "p06-01",
   "page": 6,
   "exercise": 1,
-  "difficulty": "Avançat",
-  "title": "Figura de tres triangles amb base 70 i mitjanes 50 i 40",
+  "difficulty": "Projecte",
+  "title": "Tres triangles amb base 70, costats i mitjanes",
   "tools": [
    "Recta",
    "Segment",
+   "Compàs",
    "Copia un radi",
    "Intersecció",
    "Punt mitjà",
-   "Perpendicular",
-   "Mostra o còpia d’angle"
+   "Arc capaç"
   ],
-  "min": 3,
-  "note": "Donar les longituds com a mostres de compàs."
+  "min": 8,
+  "note": "Segueix els semiplans del croquis. Requereix l’eina Arc capaç."
  },
  {
   "id": "p07-01",
@@ -648,12 +645,13 @@ const compasCatalog = [
   "tools": [
    "Recta",
    "Segment",
+   "Compàs",
    "Copia un radi",
    "Intersecció",
    "Punt mitjà"
   ],
   "min": 2,
-  "note": "És el mateix enunciat de la segona fitxa de la p. 22."
+  "note": "S’accepten les dues solucions simètriques respecte d’AB."
  },
  {
   "id": "p20-03",
@@ -694,17 +692,18 @@ const compasCatalog = [
   "id": "p22-02",
   "page": 22,
   "exercise": 2,
-  "difficulty": "En revisió",
-  "title": "Mateix enunciat que p. 20, exercici 2",
+  "difficulty": "Intermedi",
+  "title": "Triangle amb angles de 45° i 60° i mitjana de 60 mm",
   "tools": [
    "Recta",
    "Segment",
    "Copia un radi",
    "Intersecció",
-   "Punt mitjà"
+   "Punt mitjà",
+   "Paral·lela"
   ],
-  "min": 2,
-  "note": "El croquis i la resolució de p. 23 mostren angles 45° i 60° i mc=60; no coincideixen amb el text."
+  "min": 4,
+  "note": "Variant del croquis i de la resolució de la p. 23. L’enunciat imprès repeteix les dades de p20-02."
  },
  {
   "id": "p24-01",
@@ -727,21 +726,17 @@ const compasCatalog = [
   "id": "p24-02",
   "page": 24,
   "exercise": 2,
-  "difficulty": "En revisió",
+  "difficulty": "Intermedi",
   "title": "Triangle per dos angles i l’inradi",
   "tools": [
-   "Recta",
    "Segment",
    "Compàs",
-   "Copia un radi",
    "Intersecció",
-   "Bisectriu",
-   "Perpendicular",
-   "Cercle de diàmetre",
-   "Mostra o còpia d’angle"
+   "Paral·lela",
+   "Bisectriu"
   ],
-  "min": 8,
-  "note": "Text: A=45°, B=30°, r=75 mm. Croquis i resolució: A=45°, B=75°, r=30 mm."
+  "min": 5,
+  "note": "Variant del croquis i de la resolució: A=45°, B=75°, r=30 mm. L’enunciat imprès dona A=45°, B=30°, r=75 mm."
  },
  {
   "id": "p26-01",
@@ -773,65 +768,20 @@ const compasCatalog = [
    "Copia un radi",
    "Intersecció",
    "Punt mitjà",
-   "Mediatriu",
    "Perpendicular",
    "Paral·lela",
    "Mostra o còpia d’angle",
    "Arc capaç"
   ],
   "min": 8,
-  "note": "La p. 29 mostra el traçat complet; conservar les dades, no el dibuix de resolució."
+  "note": "Variant de la resolució de la p. 29. Requereix l’eina Arc capaç."
  },
  {
   "id": "p30-01",
   "page": 30,
   "exercise": 1,
   "difficulty": "Projecte",
-  "title": "Cadena a partir del costat vertical de 70 mm",
-  "tools": [
-   "Recta",
-   "Segment",
-   "Copia un radi",
-   "Intersecció",
-   "Punt mitjà",
-   "Mediatriu",
-   "Perpendicular",
-   "Cercle de diàmetre",
-   "Mostra o còpia d’angle",
-   "Arc capaç"
-  ],
-  "min": 8,
-  "note": "La resolució de la p. 31 fa visibles els arcs de 75° i de 90°; identificar les etiquetes dels vèrtexs en digitalitzar."
- },
- {
-  "id": "p32-01",
-  "page": 32,
-  "exercise": 1,
-  "difficulty": "Projecte",
-  "title": "Cadena amb tres mitjanes, altures i arc de 105°",
-  "tools": [
-   "Recta",
-   "Segment",
-   "Copia un radi",
-   "Intersecció",
-   "Punt mitjà",
-   "Mediatriu",
-   "Perpendicular",
-   "Paral·lela",
-   "Cercle de diàmetre",
-   "Trisecció",
-   "Mostra o còpia d’angle",
-   "Arc capaç"
-  ],
-  "min": 9,
-  "note": "La p. 33 indica l’arc de 105° i radis 36 i 42, corresponents a 2/3 de dues mitjanes."
- },
- {
-  "id": "p34-01",
-  "page": 34,
-  "exercise": 1,
-  "difficulty": "Projecte",
-  "title": "Cadena amb base 55, mitjanes i circumferències de radis donats",
+  "title": "Quatre triangles a partir d’un costat vertical de 70 mm",
   "tools": [
    "Recta",
    "Segment",
@@ -839,17 +789,59 @@ const compasCatalog = [
    "Copia un radi",
    "Intersecció",
    "Punt mitjà",
-   "Mediatriu",
    "Perpendicular",
    "Paral·lela",
    "Cercle de diàmetre",
-   "Trisecció",
-   "Bisectriu",
-   "Tangents",
    "Mostra o còpia d’angle",
    "Arc capaç"
   ],
+  "min": 8,
+  "note": "Segueix la branca de la resolució de la p. 31. Requereix l’eina Arc capaç."
+ },
+ {
+  "id": "p32-01",
+  "page": 32,
+  "exercise": 1,
+  "difficulty": "Projecte",
+  "title": "Cinc triangles amb tres mitjanes, altures i arc de 105°",
+  "tools": [
+   "Recta",
+   "Segment",
+   "Compàs",
+   "Copia un radi",
+   "Intersecció",
+   "Punt mitjà",
+   "Perpendicular",
+   "Paral·lela",
+   "Cercle de diàmetre",
+   "Triseca un segment",
+   "Arc capaç"
+  ],
+  "min": 9,
+  "note": "Segueix la branca de la resolució de la p. 33. Requereix l’eina Arc capaç."
+ },
+ {
+  "id": "p34-01",
+  "page": 34,
+  "exercise": 1,
+  "difficulty": "Projecte",
+  "title": "Sis triangles: mitjanes, circumradi i inradi",
+  "tools": [
+   "Recta",
+   "Segment",
+   "Compàs",
+   "Copia un radi",
+   "Intersecció",
+   "Punt mitjà",
+   "Perpendicular",
+   "Paral·lela",
+   "Triseca un segment",
+   "Bisectriu",
+   "Triangle equilàter",
+   "Tangents des d’un punt",
+   "Arc capaç"
+  ],
   "min": 13,
-  "note": "Classificació per etapes a partir del croquis i la p. 35; cal fixar quina circumscripció o tangència correspon a cada cercle."
+  "note": "Segueix la resolució de la p. 35: 35 mm és un circumradi i 20 mm, un inradi. Requereix l’eina Arc capaç."
  }
 ];
