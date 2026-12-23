@@ -13,6 +13,12 @@ assert.equal(out([horizontal,vertical,P(100,100)],[vertical]).length,0,'no dupli
 // A new tool can return several traces: intersect with earlier traces from its
 // own action, using the same single history entry.
 r=out([], [horizontal,vertical]);assert.equal(r.length,3);assert.ok(hits(r,P(100,100)));
+// Manual mode retains only valid, deduplicated explicit results (including
+// the points returned by the Intersection tool and multi-output macros).
+assert.deepEqual(out([horizontal],[vertical],false),[vertical]);
+assert.deepEqual(out([],[horizontal,vertical],false),[horizontal,vertical]);
+assert.deepEqual(out([horizontal,vertical],T.intersect.make(horizontal,vertical),false),[P(100,100)]);
+assert.deepEqual(out([horizontal,P(100,100)],[vertical,P(100,100)],false),[vertical]);
 const tangent=line(P(140,0),P(140,300)),circle=cir(P(100,100),40);
 r=out([circle],[tangent]);assert.equal(points(r).length,1);assert.ok(hits(r,P(140,100)));
 r=out([horizontal],[circle]);assert.equal(points(r).length,2);assert.ok(hits(r,P(60,100))&&hits(r,P(140,100)));
