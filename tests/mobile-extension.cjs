@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict');
 const {chromium,devices}=require('playwright');
-const {extensionBoards,levels,pt,dist}=require('../docs/game.js');
+const {extensionBoards,levels,pt,dist,line,meet}=require('../docs/game.js');
 (async()=>{
  const browser=await chromium.launch({...(process.env.CHROMIUM?{executablePath:process.env.CHROMIUM}:{}),args:['--no-sandbox','--disable-dev-shm-usage']});
  const context=await browser.newContext({...devices['iPhone 13'],defaultBrowserType:'chromium'});
@@ -34,7 +34,7 @@ const {extensionBoards,levels,pt,dist}=require('../docs/game.js');
   await open('d78-6-2');
   const a=pt(170,365),b=pt(440,365),z=pt(575,365);
   const m=await one('mid','A','B'),c=await one('copy','B','A',m);
-  await act('intersect','r',c);
+  assert.ok(await pointName(z),'copy radius automatically marks the intersection');
   assert.doesNotMatch(await page.locator('#feedback').textContent(),/completat/u);
   await act('segment','A',z);await completed();
   assert.equal((await later()).unlocked,0);assert.equal((await later()).earnedArc,false);
@@ -43,29 +43,29 @@ const {extensionBoards,levels,pt,dist}=require('../docs/game.js');
   await open('d78-17b');
   const ds=await act('diam','A','B'),circle=ds.find(x=>x.startsWith('c'));
   assert.match(await page.locator('#feedback').textContent(),/1 de 2/);
-  const p=await one('perp','38 mm','H');await act('intersect',circle,p);
+  const p=await one('perp','38 mm','H');
   const q=pt(220+26*7,280-Math.sqrt(26*(38-26))*7);
   await act('segment','A',q);await completed();
   // Reflection path using construction tools, not placement of the expected hit.
   await open('d78-31a');
-  const u=await one('perp','R','B'),h=await one('intersect',u,'R');
-  const cr=await one('circle',h,'B');await act('intersect',u,cr);
+  const u=await one('perp','R','B'),h=pt(340,95);
+  const cr=await one('circle',h,'B');
   const rf=pt(340,2*95-240),l=await one('line','A',rf);
-  const P=await one('intersect',l,'R');await act('segment','A',P);
+  const P=meet(line(pt(200,355),rf),line(pt(145,95),pt(440,95)))[0];await act('segment','A',P);
   assert.match(await page.locator('#feedback').textContent(),/1 de 2/);
   await act('segment',P,'B');await completed();
   // Build an area-equivalent square via the altitude theorem and close its four sides.
   await open('d78-25');
   const O=pt(220,390), H=pt(420,390), end=pt(560,390), side=Math.sqrt(200*140);
-  const c0=await one('copy','O','A','B');await act('intersect','r',c0);
-  const c1=await one('copy',H,'A','D');await act('intersect','r',c1);
+  const c0=await one('copy','O','A','B');
+  const c1=await one('copy',H,'A','D');
   const d=await act('diam','O',end),cc=d.find(x=>x.startsWith('c'));
-  const perpH=await one('perp','r',H);await act('intersect',perpH,cc);
+  const perpH=await one('perp','r',H);
   const zmean=pt(H.x,H.y-side),sideCircle=await one('copy','O',H,zmean);
-  await act('intersect','r',sideCircle);
-  const sideB=pt(O.x+side,O.y),up=await one('perp','r','O');await act('intersect',up,sideCircle);
+
+  const sideB=pt(O.x+side,O.y),up=await one('perp','r','O');
   const sideD=pt(O.x,O.y-side),upB=await one('perp','r',sideB),top=await one('parallel','r',sideD);
-  await act('intersect',upB,top);
+
   const sideC=pt(sideB.x,sideD.y);
   await act('segment','O',sideB);await act('segment',sideB,sideC);await act('segment',sideC,sideD);
   assert.doesNotMatch(await page.locator('#feedback').textContent(),/completat/u);

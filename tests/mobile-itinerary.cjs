@@ -38,7 +38,10 @@ const nameRegex=n=>new RegExp('^'+n.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'$','u
    for(const k of oldTools)assert.equal(await page.locator('#tool-'+k).count(),1,k);
    if(i>0)assert.equal(await page.locator('#tool-'+lessons[i-1].reward).count(),1);
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),390);
-   await replay(i,{onAction:async(k,args,added)=>{
+   await replay(i,{automatic:true,onAction:async(k,args,added)=>{
+    // Most explicit intersection operations in the mathematical recipe are
+    // obsolete in the UI now: the underlying points already exist.
+    if(!added.length||/Eina desbloquejada/u.test(await page.locator('#feedback').textContent()))return;
     const newLabels=await act(k,...args.map(a=>a.browserName));
     const ordered=added.filter(o=>o.k!=='p').concat(added.filter(o=>o.k==='p'));
     assert.equal(newLabels.length,ordered.length,l.id+' '+k+' label mismatch '+newLabels.join(','));

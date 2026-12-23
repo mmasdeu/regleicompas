@@ -147,3 +147,23 @@ externs. Proves:
 
 La segona necessita Playwright/Chromium i el servidor local de prova, com
 les altres proves de navegador.
+
+## Interseccions automàtiques
+
+Cada recta, segment, circumferència o arc creat per una eina genera
+automàticament els punts de tall amb els traços existents i els altres
+traços de la mateixa construcció. Es respecta el tram de cada segment o
+arc i no es dupliquen punts. Els punts de tall són seleccionables com
+qualsevol altre punt, i els que queden fora de l'enquadrament es poden
+seleccionar pel nom. Es validen automàticament els reptes que demanen
+aquests punts.
+
+**Desfés** elimina en un mateix pas el traç i els punts generats a partir seu.
+L'eina **Intersecció** continua disponible per marcar les interseccions
+entre dades inicials: així obrir un repte no el resol per endavant.
+
+    node tests/automatic-intersections.cjs
+    node tests/mobile-auto-intersections.cjs
+
+Les proves del navegador de l'ampliació fan servir els punts automàtics
+sense repetir les operacions d'intersecció que ja no són necessàries.

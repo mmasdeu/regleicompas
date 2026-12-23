@@ -45,12 +45,40 @@ function meet(a,b) {
   const support=o=>o.k==='a'?cir(o.c,o.r):o;
   return meet(support(a),support(b)).filter(p=>(a.k!=='a'||onArc(a,p))&&(b.k!=='a'||onArc(b,p)));
  }
- if(isLine(a)&&isLine(b)){const d=norm(a),e=norm(b),k=cross(d,e);if(near(k,0))return [];const p=add(a.a,mul(d,cross(v(a.a,b.a),e)/k));return hasOn(a,p)&&hasOn(b,p)?[p]:[];}
+ if(isLine(a)&&isLine(b)){const d=norm(a),e=norm(b),k=cross(d,e);
+  if(near(k,0)){
+   // Collinear segments touching at just one endpoint have one intersection;
+   // overlapping segments, coincident lines and parallel lines do not.
+   if(a.k!=='s'||b.k!=='s'||!sameLine(a,b))return [];
+   const ends=[];
+   for(const p of [a.a,a.b,b.a,b.b])if(hasOn(a,p)&&hasOn(b,p)&&!ends.some(q=>dist(p,q)<EPS))ends.push(p);
+   return ends.length===1?[pt(ends[0].x,ends[0].y)]:[];
+  }
+  const p=add(a.a,mul(d,cross(v(a.a,b.a),e)/k));return hasOn(a,p)&&hasOn(b,p)?[p]:[];
+ }
  if(a.k==='c'&&isLine(b)) return meet(b,a);
  if(isLine(a)&&b.k==='c'){const d=norm(a),m=add(a.a,mul(d,dot(v(a.a,b.c),d))),h2=b.r*b.r-dist(m,b.c)**2;
   if(h2<-EPS)return [];const h=Math.sqrt(Math.max(0,h2));return (h<EPS?[m]:[add(m,mul(d,h)),add(m,mul(d,-h))]).filter(p=>hasOn(a,p));}
  if(a.k==='c'&&b.k==='c'){const d=dist(a.c,b.c);if(d<EPS||d>a.r+b.r+EPS||d<Math.abs(a.r-b.r)-EPS)return [];const n=unit(v(a.c,b.c)),u=(a.r*a.r-b.r*b.r+d*d)/(2*d),m=add(a.c,mul(n,u)),h=Math.sqrt(Math.max(0,a.r*a.r-u*u));return h<EPS?[m]:[add(m,mul(ort(n),h)),add(m,mul(ort(n),-h))];}
  return [];
+}
+function valid(o){return o&&(o.k==='p'? Number.isFinite(o.x)&&Number.isFinite(o.y):(o.k==='c'||o.k==='a')?Number.isFinite(o.r)&&o.r>EPS&&Number.isFinite(o.c.x)&&Number.isFinite(o.c.y):isLine(o)&&Number.isFinite(dist(o.a,o.b))&&dist(o.a,o.b)>EPS);}
+// Expand a single tool action without mutating the board. First retain explicit
+// results in tool order; then mark intersections of every new trace with the
+// existing traces and with earlier traces from the same action. One point at
+// each position, including points already marked by the tool. Given/given
+// intersections remain explicit, so opening a board does not solve a challenge.
+function constructionOutputs(existing,requested){
+ const added=[];
+ const append=o=>{if(valid(o)&&!existing.some(q=>same(q,o))&&!added.some(q=>same(q,o)))added.push(o);};
+ for(const o of requested)append(o);
+ const newTraces=added.filter(o=>o.k!=='p');
+ const traces=existing.filter(o=>o.k!=='p'&&valid(o));
+ for(const trace of newTraces){
+  for(const other of traces)for(const p of meet(trace,other))append({...p,automatic:true});
+  traces.push(trace);
+ }
+ return added;
 }
 // Segments contribute only the rays they actually draw from the common vertex.
 function sourceAngles(a,b,taps=[]){
@@ -150,16 +178,16 @@ const either=(given,options)=>({given,answers:options,need:options[0].length,che
 const levels=[
 construct('La mediatriu','Construeix la mediatriu del segment AB amb el regle i el compàs.','med',[
  'Amb el compàs, traça una circumferència de centre A que passi per B.',
- 'Traça la circumferència de centre B que passa per A. Amb Intersecció, selecciona totes dues circumferències.',
+ 'Traça la circumferència de centre B que passa per A. Els dos punts de tall apareixeran automàticament.',
  'Uneix els dos punts de tall amb l’eina Recta. Són equidistants d’A i de B.'
 ],()=>{const [a,b]=AB();return fixed([a,b,seg(a,b,'AB')],[med(a,b)]);}),
 construct('El punt mitjà','Marca el punt mitjà del segment AB. Ara ja tens l’eina Mediatriu.','mid',[
  'Aplica Mediatriu als extrems A i B.',
- 'Amb Intersecció, tria la mediatriu i el segment AB. El seu punt de tall és el punt mitjà.'
+ 'El punt de tall de la mediatriu amb el segment AB apareix automàticament: és el punt mitjà.'
 ],()=>{const a=G(225,201,'A'),b=G(490,309,'B');return fixed([a,b,seg(a,b,'AB')],[mid(a,b)]);}),
 construct('Perpendicular per un punt','Traça la perpendicular a la recta r que passa pel punt exterior P.','perp',[
  'Traça una circumferència de centre P que passi per A. Talla r en dos punts, un dels quals és A.',
- 'Marca els dos punts de tall amb Intersecció. La seva mediatriu passa per P i és perpendicular a r.'
+ 'Els dos punts de tall apareixen automàticament. La seva mediatriu passa per P i és perpendicular a r.'
 ],()=>{const a=G(220,305,'A'),p=G(343,181,'P'), l=line(a,pt(560,324),'r');return fixed([a,p,l],[perp(l,p)]);}),
 construct('Paral·lela per un punt','Traça per P una recta paral·lela a r.','parallel',[
  'Construeix una perpendicular a r per P.',
@@ -262,7 +290,7 @@ function angleSample(deg,x=608,y=142,label='α'){
 const pTriangle=(variant=0)=>variant===1?[G(174,245,'A'),G(380,228,'B'),G(458,106,'C')]:[G(178,349,'A'),G(525,347,'B'),G(300,144,'C')];
 practice('p01-01',2,'Traça les tres mitjanes del triangle i marca el baricentre.',[
  'Troba el punt mitjà de cada costat.',
- 'Uneix cada vèrtex amb el punt mitjà del costat oposat. Marca el punt comú amb Intersecció.'
+ 'Uneix cada vèrtex amb el punt mitjà del costat oposat. El punt comú apareix automàticament.'
 ],()=>{const [a,b,c]=pTriangle(),m=[seg(a,mid(b,c)),seg(b,mid(a,c)),seg(c,mid(a,b))];return picks([a,b,c,...sides(a,b,c)],m,first(m[0],m[1]));});
 practice('p01-02',5,'Traça les tres bisectrius interiors, marca l’incentre i construeix la circumferència inscrita.',[
  'Fes les bisectrius triant primer el vèrtex i després un punt de cada costat.',
@@ -609,7 +637,7 @@ const extensionBoards=extension.boards,extensionCatalog=extension.catalog,extens
 Object.assign(T,extension.newTools);Object.assign(symbols,extension.newSymbols);
 const lessonBoards=Object.fromEntries(extensionLessons.map(l=>[l.id,l]));
 const allBoards={...practiceBoards,...extensionBoards,...lessonBoards};
-if(typeof document==='undefined'){module.exports={T,levels,pt,line,cir,seg,dist,mid,med,perp,para,bis,meet,same,diameter,triCenters,eqThird,trisect,tang,radical,parab,angleArc,sourceAngles,arcLesson,practiceBoards,extensionBoards,extensionCatalog,extensionLessons,extensionTools:extension.newTools,extensionSymbols:extension.newSymbols,boardView,boardZoom};}
+if(typeof document==='undefined'){module.exports={T,levels,pt,line,cir,seg,dist,mid,med,perp,para,bis,meet,same,diameter,triCenters,eqThird,trisect,tang,radical,parab,angleArc,sourceAngles,arcLesson,practiceBoards,extensionBoards,extensionCatalog,extensionLessons,extensionTools:extension.newTools,extensionSymbols:extension.newSymbols,boardView,boardZoom,constructionOutputs};}
 else {
 const $=id=>document.getElementById(id);
 const on=(id,fn)=>$(id).addEventListener('click',fn);
@@ -658,7 +686,7 @@ const activeTools=()=>{
  const earned=levels.slice(0,limit).map(l=>l.reward);
  return [...base,...earned,...(earnedArc&&stage>=8&&!inArcLesson()?['arc']:[]),...(free()||state.freePointLine?['point']:[]),...(free()?extensionLessons.slice(0,extensionUnlocked).map(l=>l.reward):[])];
 };
-function valid(o){return o&&(o.k==='p'? Number.isFinite(o.x)&&Number.isFinite(o.y):(o.k==='c'||o.k==='a')?Number.isFinite(o.r)&&o.r>EPS&&Number.isFinite(o.c.x)&&Number.isFinite(o.c.y):isLine(o)&&Number.isFinite(dist(o.a,o.b))&&dist(o.a,o.b)>EPS);}
+
 function fresh(){return free()?{given:[G(253,280,'A'),G(468,247,'B')],need:0}:current().make();}
 function addInitial(){state=fresh();seq=0;objects=state.given.map(o=>({...o,id:++seq,initial:true}));history=[];picked=[];resetArc();marks=[];hintNo=0;done=false;active=stage===0?'circle':free()||state.freePointLine?'point':'line';}
 function status(s='',ok=false){
@@ -698,10 +726,24 @@ function toolSymbol(key){
 function htmlButton(label,fn,opts={}){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;if(opts.disabled)b.disabled=true;return b;}
 function name(o){return o.n;}
 function nextName(o){if(o.k==='p'){let n=1;while(objects.some(a=>a.n==='P'+n))n++;return 'P'+n;}const prefix={s:'s',l:'r',c:'c',a:'arc'}[o.k];let n=1;while(objects.some(a=>a.n===prefix+n))n++;return prefix+n;}
-function classes(o,base){return [base,o.initial?'start':'',marks.includes(o.id)?'win':'',picked.includes(o.id)?'selected':''].filter(Boolean).join(' ');}
+function classes(o,base){return [base,o.initial?'start':'',o.automatic?'automatic':'',marks.includes(o.id)?'win':'',picked.includes(o.id)?'selected':''].filter(Boolean).join(' ');}
 function clip(l){const d=norm(l),a=l.a;let lo=-1e9,hi=1e9;for(const [q,b,m] of [[a.x,d.x,W],[a.y,d.y,H]]){if(Math.abs(b)<EPS){if(q<0||q>m)return [];continue;}const t1=(0-q)/b,t2=(m-q)/b;lo=Math.max(lo,Math.min(t1,t2));hi=Math.min(hi,Math.max(t1,t2));}return lo>hi?[]:[add(a,mul(d,lo)),add(a,mul(d,hi))];}
 function renderBoard(){
  const g=$('drawing');g.replaceChildren();
+ // Extra intersections can be close to the labels of existing traces.
+ // Keep their compact labels clear of previously placed labels when possible.
+ const labelBoxes=[];
+ const labelWidth=(name,size)=>Math.max(size*.6,name.length*size*.62);
+ const box=(name,x,y,size)=>({x,y:y-size,w:labelWidth(name,size),h:size+4});
+ const overlap=(a,b)=>Math.max(0,Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x))*Math.max(0,Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y));
+ const recordLabel=(name,x,y,size)=>labelBoxes.push(box(name,x,y,size));
+ function pointLabel(o,size){
+  const usual={x:o.x>W-50?o.x-34:o.x+9,y:o.y<24?o.y+23:o.y-11};
+  if(!o.automatic||o.x<0||o.y<0||o.x>W||o.y>H)return usual;
+  const w=labelWidth(o.n,size),candidates=[usual,{x:o.x+9,y:o.y+21},{x:o.x-w-10,y:o.y-11},{x:o.x-w-10,y:o.y+21},{x:o.x+12,y:o.y-26},{x:o.x-w-12,y:o.y-26}];
+  const score=p=>{const b=box(o.n,p.x,p.y,size);return (b.x<3||b.y<3||b.x+b.w>W-3||b.y+b.h>H-3?1e6:0)+labelBoxes.reduce((s,q)=>s+overlap(b,q),0);};
+  return candidates.reduce((best,p)=>score(p)<score(best)?p:best,usual);
+ }
  for(const o of objects.filter(o=>o.k!=='p')){
   const cls=classes(o,'shape');
   let labelAt;
@@ -710,11 +752,12 @@ function renderBoard(){
    labelAt=add(o.c,mul(ort(unit(v(o.a,o.b))),-o.r));
   } else if(o.k==='c'){g.append(node('circle',{cx:o.c.x,cy:o.c.y,r:o.r,class:cls}));const n=o.id%5,angle=[-.54,-1.24,.15,-2.14,.86][n];labelAt=add(o.c,mul(pt(Math.cos(angle),Math.sin(angle)),o.r));}
   else {const pp=o.k==='s'?[o.a,o.b]:clip(o);if(pp.length<2)continue;const [a,b]=pp;g.append(node('line',{x1:a.x,x2:b.x,y1:a.y,y2:b.y,class:cls+(o.n==='aux'?' ghost':'')}));labelAt=add(a,mul(v(a,b),o.k==='s'?.53:[.13,.77,.24,.84][o.id%4]));}
-  if(o.n)g.append(node('text',{x:Math.min(W-45,Math.max(9,labelAt.x+9)),y:Math.min(H-9,Math.max(18,labelAt.y-8)),class:'shlabel'+(o.initial?' starttext':'')},o.n));
+  if(o.n){const x=Math.min(W-45,Math.max(9,labelAt.x+9)),y=Math.min(H-9,Math.max(18,labelAt.y-8));g.append(node('text',{x,y,class:'shlabel'+(o.initial?' starttext':'')},o.n));recordLabel(o.n,x,y,17);}
  }
  for(const o of objects.filter(o=>o.k==='p')){
-  g.append(node('circle',{cx:o.x,cy:o.y,r:o.initial?7:6.5,class:classes(o,'point')}));
-  g.append(node('text',{x:o.x>W-50?o.x-34:o.x+9,y:o.y<24?o.y+23:o.y-11,class:'ptlabel'+(o.initial?' starttext':'')},o.n));
+  g.append(node('circle',{cx:o.x,cy:o.y,r:o.initial?7:o.automatic&&!marks.includes(o.id)?4.9:6.5,class:classes(o,'point')}));
+  const compact=o.automatic&&!marks.includes(o.id),size=compact?17:21,p=pointLabel(o,size);
+  g.append(node('text',{x:p.x,y:p.y,class:'ptlabel'+(o.initial?' starttext':'')+(compact?' automatic-label':'')},o.n));recordLabel(o.n,p.x,p.y,size);
  }
  const preview=arcSource||arcPreview;
  if(active==='arc'&&preview&&!done){
@@ -833,7 +876,7 @@ function renderControls(){
  $('advance').hidden=!done||isOptionalPractice();
  const buttons=$('objects');buttons.replaceChildren();
  if(!done&&t.types&&!askingForAngle){const eligible=objects.filter(o=>accept(o,t.types[picked.length]));if(!eligible.length){buttons.textContent='Encara no hi ha cap element adequat per a aquest pas.';}
-  eligible.forEach(o=>{const b=htmlButton(o.n,()=>select(o));b.id='obj-'+o.id;b.setAttribute('aria-label',({p:'Punt',c:'Circumferència',s:'Segment',l:'Recta',a:'Arc'}[o.k])+' '+o.n);b.setAttribute('aria-pressed',String(picked.includes(o.id)));buttons.append(b);});}
+  eligible.forEach(o=>{const b=htmlButton(o.n,()=>select(o));b.id='obj-'+o.id;b.setAttribute('aria-label',({p:'Punt',c:'Circumferència',s:'Segment',l:'Recta',a:'Arc'}[o.k])+' '+o.n);b.setAttribute('aria-pressed',String(picked.includes(o.id)));if(o.k==='p'&&(o.x<0||o.y<0||o.x>W||o.y>H)){b.title='Punt fora del tauler';b.setAttribute('aria-label','Punt '+o.n+' (fora del tauler)');}buttons.append(b);});}
  $('hints').hidden=!hintNo||free();
  if(!free()){const list=document.createElement('ol');for(const h of current().hints.slice(0,hintNo)){const li=document.createElement('li');li.textContent=h;list.append(li);}$('hints').replaceChildren(list);$('hint').disabled=done||hintNo>=current().hints.length;}
 }
@@ -841,7 +884,7 @@ function render(full=true){if(full){renderRoute();renderPractice();renderExtensi
 function choose(k){if(done||!activeTools().includes(k))return;const keep=document.activeElement?.id==='tool-'+k;active=k;picked=[];resetArc();keyboardPoint=null;panMode=false;drag=null;updateViewport();status();render(false);if(keep)$('tool-'+k)?.focus();}
 function create(out){
  const start=objects.length;
- for(const o of out){if(!valid(o)||objects.some(a=>same(a,o)))continue;objects.push({...o,n:o.freeSeed?'U₁':nextName(o),id:++seq,initial:false});}
+ for(const o of constructionOutputs(objects,out))objects.push({...o,n:o.freeSeed?'U₁':nextName(o),id:++seq,initial:false});
  if(objects.length>start){history.push(objects.length-start);return true;}
  return false;
 }
@@ -871,7 +914,7 @@ function select(o,tap=null){if(done)return;const t=T[active],need=t.types[picked
   const out=(active==='arc'?t.make(args[2],args[3],arcSource):t.make(...args)).filter(valid);
   resetArc();
   if(!out.length)status(active==='intersect'?'Aquests dos traços no tenen cap punt de tall únic. Tria’n uns altres.':'Amb aquests elements no es pot fer un traçat vàlid. Prova una altra selecció.');
-  else if(!create(out))status('Aquest resultat ja és al tauler.');
+  else if(!create(out))status(active==='intersect'?'Els punts de tall ja són al tauler.':'Aquest resultat ja és al tauler.');
   else if(updateCompletion())return;
  }
  render(false);
