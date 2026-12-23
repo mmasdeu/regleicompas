@@ -26,3 +26,6 @@
 #arcChoices:not([hidden]){display:flex;flex-wrap:wrap;gap:.45rem;margin:.5rem 0}
 .angle-preview{fill:#ffd88cbb;stroke:#8b4e00;stroke-width:1.75;vector-effect:non-scaling-stroke;pointer-events:none}
 .angle-preview-label{fill:#6c3a04;pointer-events:none}
+
+#extensionProgress{font-weight:750;margin:.5rem 0 .1rem}#extensionProgressBar{margin-bottom:9px;accent-color:var(--blue)}#extensionLevels button{grid-template-columns:26px minmax(0,1fr) 24px;margin:0;font-size:.81rem}#extensionLevels .tool-symbol{width:21px;height:21px}#extensionLevels button:disabled .tool-symbol{color:var(--muted)}.extension-practice-heading{font-size:.92rem;margin:14px 0 0;padding-top:10px;border-top:1px solid var(--line)}#extensionPracticeProgress{margin:.25rem 0 .6rem;color:var(--muted)}
+@media(max-width:780px){#extensionLevels{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}}

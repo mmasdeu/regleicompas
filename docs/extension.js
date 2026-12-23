@@ -175,6 +175,69 @@ function makeExtension({pt:G,seg,line,cir,dist,mid,med,perp,para,meet,first,add,
  row('d78-41b',16,'41b','Rectangle equivalent al trapezi','Construeix un rectangle equivalent al trapezi donat amb dos costats sobre les semirectes R i S. Pots triar les dimensions sempre que l’àrea sigui correcta.',
  ['La mitjana de les dues bases del trapezi multiplicada per l’altura és la seva àrea.','Porta la mitjana dalt d’una semirecta i l’altura a l’altra; completa el rectangle amb paral·leles.'],
  ()=>{const ps=trap(),o=P(430,300,'O'),q=P(430,90,'R₁'),r=P(650,300,'S₁'),R=line(o,q,'R'),S=line(o,r,'S'),A=area(ps),w=(205+56)/2,h=73;return cycleState([...givenPoly(ps),o,q,r,R,S],exampleRect(o,w,h),p=>rect(p)&&eq(area(p),A)&&p.some((a,i)=>{const b=p[(i+1)%4],c=p[(i+3)%4];if(dist(a,o)>1e-5)return false;return (eq(b.x,o.x)&&b.y<o.y&&eq(c.y,o.y)&&c.x>o.x)||(eq(c.x,o.x)&&c.y<o.y&&eq(b.y,o.y)&&b.x>o.x);}),{n:4});},['Punt mitjà','Copia un radi','Perpendicular','Paral·lela','Intersecció','Segment']);
- return {boards,catalog};
+ // Itinerari de construccions bàsiques. Each new idea is introduced once;
+ // optional dossier boards reuse the tools but never grant new ones.
+ const lessons=[],newTools={},newSymbols={};
+ const lesson=(id,title,goal,reward,hints,make)=>lessons.push({id,title,goal,reward,hints,make,allTools:true,lesson:true,index:lessons.length});
+ const define=(key,name,types,steps,make,symbol)=>{newTools[key]={name,types,steps,make,repeatSegments:types.includes('s')};newSymbols[key]=symbol;};
+ const length=s=>dist(s.a,s.b);
+ const sized=(o,q,d)=>{const u=unit(v(o,q));if(!u||!Number.isFinite(d)||d<1e-5)return [];const t=add(o,mul(u,d));return[t,seg(o,t)];};
+ const ratioParts=(a,b,x,y)=>{const d=length(x)+length(y);return d>1e-5?[point(a,b,length(x)/d)]:[];};
+ const scaleMarks=(u,x,y,o,q)=>{const dir=unit(v(o,q)),den=length(y);if(!dir||den<1e-5)return [];const d=length(u)*length(x)/den;return [1,2,3,...Array.from({length:10},(_,i)=>-(i+1)/10)].map(t=>add(o,mul(dir,t*d)));};
+ const phi=(Math.sqrt(5)+1)/2;
+ const golden=(a,b)=>point(a,b,1/phi);
+ const pentShape=(a,b)=>{if(dist(a,b)<1e-5)return [];const ps=[a,b];let e=v(a,b);const ang=-2*Math.PI/5;for(let i=0;i<3;i++){e=P(e.x*Math.cos(ang)-e.y*Math.sin(ang),e.x*Math.sin(ang)+e.y*Math.cos(ang));ps.push(add(ps.at(-1),e));}return ps;};
+ const convex=p=>{const c=p.map((a,i)=>cross(v(a,p[(i+1)%p.length]),v(p[(i+1)%p.length],p[(i+2)%p.length])));return c.every(x=>x>1e-5)||c.every(x=>x< -1e-5);};
+ const quadTri=(a,b,c,d)=>{if(!convex([a,b,c,d]))return [];const x=first(line(a,b),para(line(a,c),d));return x?[x,b,c]:[];};
+ const triRect=(a,b,c)=>{const u=unit(v(a,b));if(!u)return [];const n=ort(u),h=dot(v(a,c),n)/2;if(Math.abs(h)<1e-5)return [];return [a,b,add(b,mul(n,h)),add(a,mul(n,h))];};
+ const rectSquare=(a,b,d)=>{const u=unit(v(a,b)),w=unit(v(a,d));if(!u||!w||Math.abs(dot(u,w))>1e-5)return [];const l=Math.sqrt(dist(a,b)*dist(a,d));return [a,add(a,mul(u,l)),add(a,add(mul(u,l),mul(w,l))),add(a,mul(w,l))];};
+ const figureOut=ps=>ps.length?[...ps,...polygon(ps)]:[];
+ define('fourthProp','Quart proporcional','ssspp',['Tria el segment a (denominador).','Tria el segment b.','Tria el segment c.','Tria l’origen O del resultat.','Tria un punt que indiqui la direcció.'],(a,b,c,o,q)=>length(a)>1e-5?sized(o,q,length(b)*length(c)/length(a)):[],
+  ['M4 20h16M8 16h10','M4 20 9 4m-5 16L21 5M7 10l9-4',[[4,20],[8,16],[18,16],[20,20]]]);
+ define('meanProp','Mitjana proporcional','sspp',['Tria el primer segment.','Tria el segon segment.','Tria l’origen del resultat.','Tria un punt per indicar-ne la direcció.'],(a,b,o,q)=>sized(o,q,Math.sqrt(length(a)*length(b))),
+  ['M3 19a9 9 0 0 1 18 0M3 19h18M10 19v-8','M3 19 10 11 21 19',[[3,19],[10,19],[10,11],[21,19]]]);
+ define('ratioPart','Divisió proporcional','ppss',['Tria A, primer extrem del segment.','Tria B, segon extrem del segment.','Tria la mostra a (pes d’AP).','Tria la mostra b (pes de PB).'],ratioParts,
+  ['M3 17h18','M3 17 8 4 21 17M6 9l8 8',[[3,17],[11,17,2.4],[21,17]]]);
+ define('scaleBar','Escala i contraescala','ssspp',['Tria la longitud patró u.','Tria el segment numerador.','Tria el segment denominador.','Tria el zero de l’escala.','Tria un punt a la dreta del zero (direcció positiva).'],scaleMarks,
+  ['M2 17h20M10 17v-6m4 6v-6m4 6v-6m4 6v-6M2 17v-4m2 4v-3m2 3v-3m2 3v-3','',[[10,17,1.3]]]);
+ define('goldenPart','Secció àuria','pp',['Tria A, l’extrem de la part llarga.','Tria B, l’altre extrem.'],(a,b)=>[golden(a,b)],
+  ['M3 5h18v13H3ZM14 5v13','M3 18 21 5',[[3,18],[14,18,2.3],[21,18]]]);
+ define('pentagon','Pentàgon regular','pp',['Tria el primer extrem del costat.','Tria el segon extrem. Inverteix l’ordre per canviar de costat.'],(a,b)=>figureOut(pentShape(a,b)),
+  ['M12 3 21 10 17.5 21h-11L3 10Z','M12 3 6.5 21 21 10 3 10 17.5 21Z',[]]);
+ define('mirror','Simetria axial','lp',['Tria la recta o el segment que fa d’eix.','Tria el punt que vols reflectir.'],(l,p)=>[reflect(p,l)],
+  ['M4 8 10 17 4 17ZM20 8l-6 9h6Z','M12 2v20M4 8h16',[[4,8],[20,8]]]);
+ define('quadTriangle','Triangle equivalent a un quadrilàter','pppp',['Tria A.','Tria B.','Tria C.','Tria D. Els vèrtexs han de seguir el contorn d’un quadrilàter convex.'],(a,b,c,d)=>figureOut(quadTri(a,b,c,d)),
+  ['M2 20 21 20 17 4Z','M8 20 5 10 17 4M8 20 17 4',[[2,20],[8,20]]]);
+ define('triRectangle','Rectangle equivalent a un triangle','ppp',['Tria A, primer extrem de la base.','Tria B, segon extrem de la base.','Tria el vèrtex C.'],(a,b,c)=>figureOut(triRect(a,b,c)),
+  ['M4 20h16v-8H4Z','M4 20 12 3 20 20M12 3v17',[]]);
+ define('rectSquare','Quadrat equivalent a un rectangle','ppp',['Tria un vèrtex del rectangle A.','Tria el vèrtex adjacent B.','Tria l’altre vèrtex adjacent D (en perpendicular).'],(a,b,d)=>figureOut(rectSquare(a,b,d)),
+  ['M12 4h10v10H12Z','M2 17h17v6H2ZM2 17 12 4',[]]);
+ lesson('lesson-fourth','Quart proporcional','Donats a=40, b=30 i c=50 mm, construeix un segment x amb a:b=c:x. Dibuixa el segment resultat.','fourthProp',ratioHints,lengths(4,[['a',40],['b',30],['c',50]],[30*50/40]));
+ lesson('lesson-mean','Mitjana proporcional','Construeix la mitjana proporcional de 38 i 26 mm mitjançant el teorema de l’altura. Dibuixa la circumferència i el segment de l’altura.','meanProp',boards['d78-17a'].hints,boards['d78-17a'].make);
+ lesson('lesson-divide','Divisió proporcional','Divideix AB en dues parts AP:PB=5:7. Tens les dues longituds de mostra; marca P.','ratioPart',thales,divide(84,4,[5,7],dims(15,[['a',5],['b',7]])));
+ lesson('lesson-scale','Escala i contraescala','Construeix l’escala de reducció 2:3 i la contraescala de dècimes. Marca tres unitats a la dreta i deu subdivisions a l’esquerra d’O.','scaleBar',
+  ['Fes servir el quart proporcional amb les dues mostres de proporció i el patró u: d/u=2/3. Transporta d tres vegades a la dreta del zero i una a l’esquerra.','Divideix la contraescala en cinc parts iguals amb Tales o amb divisions proporcionals successives. Biseca cada part. Usa el zoom per a les dècimes.'],
+  ()=>{const s=boards['d78-01'].make();return {...s,given:[...s.given,...samplesAt(38,100,['2u',40],['3u',60])]};});
+ lesson('lesson-golden','Divisió àuria','Divideix AB de manera que AP sigui la secció àuria (la part més llarga). Marca P al segment.','goldenPart',boards['d78-20'].hints,boards['d78-20'].make);
+ lesson('lesson-pentagon','Pentàgon regular','Donat el costat AB, construeix el pentàgon regular complet per sobre d’AB.','pentagon',[
+  'Si p és la secció àuria del costat AB, la diagonal del pentàgon val AB+p. Construeix aquest segment amb el compàs.',
+  'Traça dos cercles amb radi diagonal i centres A i B: el tall superior és el vèrtex oposat D.',
+  'C és el tall superior del cercle de centre A i radi diagonal amb el de centre B i radi costat. E és el tall simètric. Uneix els cinc costats.'],
+  ()=>{const a=P(270,390,'A'),b=P(414,390,'B'),ps=pentShape(a,b);return fixed([a,b,seg(a,b,'AB')],polygon(ps).slice(1));});
+ lesson('lesson-mirror','Simetria axial','Construeix el punt simètric de P respecte de l’eix E.','mirror',[
+  'Traça la perpendicular a E que passa per P i marca el peu H.',
+  'Amb centre H traça una circumferència que passi per P. L’altre punt de tall amb la perpendicular és P′.'],
+  ()=>{const p=P(210,315,'P'),l=line(P(315,120),P(420,420),'E');return fixed([p,l],[reflect(p,l)]);});
+ lesson('lesson-quad','Triangle equivalent a un quadrilàter','Transforma el quadrilàter ABCD en un triangle XBC equivalent. X ha de quedar sobre la prolongació d’AB, a l’esquerra d’A.','quadTriangle',[
+  'Traça la diagonal AC. El triangle ACD es pot substituir per un triangle amb la mateixa base AC i la mateixa altura.',
+  'Per D traça la paral·lela a AC. Talla-la amb la prolongació d’AB en X. Dibuixa XB i XC; BC ja està donat.'],
+  ()=>{const ps=namedPoly([P(240,360),P(460,360),P(430,190),P(265,225)],'ABCD'),t=quadTri(...ps);return fixed(givenPoly(ps),[seg(t[0],t[1]),seg(t[0],t[2])]);});
+ lesson('lesson-trirect','Rectangle equivalent a un triangle','Transforma el triangle ABC en un rectangle equivalent que conservi la base AB i quedi al costat de C.','triRectangle',[
+  'La base és la mateixa i l’altura del rectangle ha de ser la meitat de l’altura del triangle.',
+  'Troba el peu de l’altura de C, biseca aquesta longitud i situa la paral·lela a AB a mitja altura. Interseca amb les perpendiculars per A i B i tanca el rectangle.'],
+  ()=>{const ps=namedPoly([P(210,365),P(440,365),P(310,135)],'ABC'),t=triRect(...ps);return fixed(givenPoly(ps),polygon(t).slice(1));});
+ lesson('lesson-square','Quadrat equivalent a un rectangle','Construeix un quadrat que tingui la mateixa àrea que el rectangle de 50 × 35 mm.','rectSquare',
+  ['El costat del quadrat és la mitjana proporcional dels dos costats del rectangle. Ja tens una eina per construir-la.','Transporta aquesta longitud a una recta i aixeca les dues perpendiculars per traçar un quadrat complet.'],boards['d78-25'].make);
+ return {boards,catalog,lessons,newTools,newSymbols};
 }
 if(typeof module!=='undefined')module.exports=makeExtension;

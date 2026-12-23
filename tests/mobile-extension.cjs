@@ -71,12 +71,12 @@ const {extensionBoards,levels,pt,dist}=require('../docs/game.js');
   assert.doesNotMatch(await page.locator('#feedback').textContent(),/completat/u);
   await act('segment',sideD,'O');await completed();
   assert.equal((await later()).practice.length,4);
-  assert.equal(await page.locator('#extension summary').textContent(),'Escales, proporcions i equivalència · 4/37 fets');
+  assert.equal(await page.locator('#extensionPracticeProgress').textContent(),'4/37 exercicis fets');
   assert.equal(await page.locator('#practice summary').textContent(),'Pràctica · 0/49 fets');
   if(process.env.COMPAS_SCREENSHOT)await page.screenshot({path:process.env.COMPAS_SCREENSHOT,fullPage:true});
   await page.locator('#backExtension').tap();assert.equal(await page.locator('#title').textContent(),'La mediatriu');
   assert.equal(await page.locator('#tools button').count(),5);
-  await page.reload();assert.equal(await page.locator('#extension summary').textContent(),'Escales, proporcions i equivalència · 4/37 fets');
+  await page.reload();assert.equal(await page.locator('#extensionPracticeProgress').textContent(),'4/37 exercicis fets');
   assert.equal((await later()).unlocked,0);assert.deepEqual(errors,[]);
   console.log('Mobile: 37 boards open at level 0; four real tool sequences complete; 25 tools; old practice/course counters and storage intact.');
  }finally{await browser.close();}
