@@ -605,9 +605,11 @@ const arcLesson=construct('Arc capaç de 60°','Construeix la circumferència qu
 // Keep the two dossiers separate (including their progress), while sharing the board engine.
 const extensionFactory=typeof document==='undefined'?require('./extension.js'):makeExtension;
 const extension=extensionFactory({pt,seg,line,cir,dist,mid,med,perp,para,meet,first,add,mul,v,dot,cross,unit,ort,ld,same,fixed,either,samplesAt});
-const extensionBoards=extension.boards,extensionCatalog=extension.catalog;
-const allBoards={...practiceBoards,...extensionBoards};
-if(typeof document==='undefined'){module.exports={T,levels,pt,line,cir,seg,dist,mid,med,perp,para,bis,meet,same,diameter,triCenters,eqThird,trisect,tang,radical,parab,angleArc,sourceAngles,arcLesson,practiceBoards,extensionBoards,extensionCatalog,boardView,boardZoom};}
+const extensionBoards=extension.boards,extensionCatalog=extension.catalog,extensionLessons=extension.lessons;
+Object.assign(T,extension.newTools);Object.assign(symbols,extension.newSymbols);
+const lessonBoards=Object.fromEntries(extensionLessons.map(l=>[l.id,l]));
+const allBoards={...practiceBoards,...extensionBoards,...lessonBoards};
+if(typeof document==='undefined'){module.exports={T,levels,pt,line,cir,seg,dist,mid,med,perp,para,bis,meet,same,diameter,triCenters,eqThird,trisect,tang,radical,parab,angleArc,sourceAngles,arcLesson,practiceBoards,extensionBoards,extensionCatalog,extensionLessons,extensionTools:extension.newTools,extensionSymbols:extension.newSymbols,boardView,boardZoom};}
 else {
 const $=id=>document.getElementById(id);
 const on=(id,fn)=>$(id).addEventListener('click',fn);
@@ -631,30 +633,37 @@ const practiceIndex=id=>practiceFirst+practiceIds.indexOf(id);
 const inPractice=()=>stage>=practiceFirst;
 const inArcLesson=()=>stage===arcStage;
 const practiceId=()=>practiceIds[stage-practiceFirst];
-const inExtension=()=>inPractice()&&Boolean(extensionBoards[practiceId()]);
+const inExtensionLesson=()=>inPractice()&&Boolean(lessonBoards[practiceId()]);
+const inExtension=()=>inPractice()&&Boolean(extensionBoards[practiceId()]||lessonBoards[practiceId()]);
+const isOptionalPractice=()=>inPractice()&&!inExtensionLesson();
 const current=()=>inPractice()?allBoards[practiceId()]:inArcLesson()?arcLesson:levels[stage];
 let earnedArc=saved.earnedArc===true;
-const availablePractice=board=>board.allTools||(unlocked>=board.min&&(!board.requiresArc||earnedArc));
+let extensionUnlocked=Number.isInteger(saved.extensionUnlocked)?clamp(saved.extensionUnlocked,0,extensionLessons.length):0;
+const availablePractice=board=>board.lesson?board.index<=extensionUnlocked:board.allTools||(unlocked>=board.min&&(!board.requiresArc||earnedArc));
 const catalog=typeof compasCatalog==='undefined'?[]:compasCatalog;
-const completedPractice=new Set(Array.isArray(saved.practice)?saved.practice.filter(id=>allBoards[id]):[]);
+const completedPractice=new Set(Array.isArray(saved.practice)?saved.practice.filter(id=>practiceBoards[id]||extensionBoards[id]):[]);
 const free=()=>stage===levels.length;
 let selectedPractice=String(saved.selectedPractice||Object.keys(practiceBoards)[0]||'');
 let selectedExtension=String(saved.selectedExtension||extensionIds[0]||'');
-function persist(){try{localStorage.setItem(key,JSON.stringify({unlocked,stage:courseStage,earnedArc,practice:[...completedPractice],selectedPractice,selectedExtension}));}catch{/* File views and private tabs can disable storage. */}}
+let extensionStage=Number.isInteger(saved.extensionStage)?clamp(saved.extensionStage,0,Math.min(extensionUnlocked,extensionLessons.length-1)):Math.min(extensionUnlocked,extensionLessons.length-1);
+function persist(){try{localStorage.setItem(key,JSON.stringify({unlocked,stage:courseStage,earnedArc,practice:[...completedPractice],selectedPractice,selectedExtension,extensionUnlocked,extensionStage,area:inExtensionLesson()?'extensionLesson':inExtension()?'extensionPractice':'course'}));}catch{/* File views and private tabs can disable storage. */}}
 T.point=tool('Punt lliure','',['Toca el tauler per posar un punt. Amb el teclat, enfoca el tauler, mou el cursor amb les fletxes i prem Retorn.'],()=>[]);
 const chapter=i=>i<5?'Fonaments':i<12?'Polígons i llocs geomètrics':i<15?'Tangències i potència':'Còniques';
 const activeTools=()=>{
- if(inExtension())return [...new Set([...base,...levels.map(l=>l.reward),'arc','point'])];
+ if(inExtension()){
+  const limit=inExtensionLesson()?current().index:extensionUnlocked;
+  return [...new Set([...base,...levels.map(l=>l.reward),'arc','point',...extensionLessons.slice(0,limit).map(l=>l.reward)])];
+ }
  const limit=inArcLesson()?8:Math.min(unlocked,stage);
  const earned=levels.slice(0,limit).map(l=>l.reward);
- return [...base,...earned,...(earnedArc&&stage>=8&&!inArcLesson()?['arc']:[]),...(free()||state.freePointLine?['point']:[])];
+ return [...base,...earned,...(earnedArc&&stage>=8&&!inArcLesson()?['arc']:[]),...(free()||state.freePointLine?['point']:[]),...(free()?extensionLessons.slice(0,extensionUnlocked).map(l=>l.reward):[])];
 };
 function valid(o){return o&&(o.k==='p'? Number.isFinite(o.x)&&Number.isFinite(o.y):(o.k==='c'||o.k==='a')?Number.isFinite(o.r)&&o.r>EPS&&Number.isFinite(o.c.x)&&Number.isFinite(o.c.y):isLine(o)&&Number.isFinite(dist(o.a,o.b))&&dist(o.a,o.b)>EPS);}
 function fresh(){return free()?{given:[G(253,280,'A'),G(468,247,'B')],need:0}:current().make();}
 function addInitial(){state=fresh();seq=0;objects=state.given.map(o=>({...o,id:++seq,initial:true}));history=[];picked=[];resetArc();marks=[];hintNo=0;done=false;active=stage===0?'circle':free()||state.freePointLine?'point':'line';}
 function status(s='',ok=false){
  const f=$('feedback');f.textContent=s;f.classList.toggle('ok',ok);
- if(ok&&!inPractice())f.prepend(toolSymbol(current().reward));
+ if(ok&&!isOptionalPractice())f.prepend(toolSymbol(current().reward));
 }
 function remember(){sessions[stage]={state,objects:[...objects],history:[...history],seq,hintNo,active,marks:[...marks],done};}
 function go(i,move=false){
@@ -663,19 +672,20 @@ function go(i,move=false){
  if(objects)remember();stage=i;
  const old=sessions[i]; if(old){({state,objects,history,seq,hintNo,active,marks,done}=old);picked=[];}else addInitial();
  if(!inPractice()&&!inArcLesson())courseStage=stage;
+ else if(inExtensionLesson())extensionStage=current().index;
  else if(inExtension())selectedExtension=practiceId();
  else if(inPractice())selectedPractice=practiceId();
  resetArc();resetView();persist();showLevel();if(move){$('title').setAttribute('tabindex','-1');$('title').focus({preventScroll:true});$('title').scrollIntoView({block:'nearest'});}
 }
 function showLevel(){
- const l=current();const info=inPractice()?(inExtension()?extensionCatalog:catalog).find(row=>row.id===l.id):null;
- $('unit').textContent=free()?'TALLER OBERT':inPractice()?(inExtension()?'ESCALA I EQUIVALÈNCIA':'PRÀCTICA')+' · PÀGINA '+info.page+' · EXERCICI '+info.exercise:inArcLesson()?'REPTE D’EINA · ARC CAPAÇ':chapter(stage).toUpperCase()+' · REPTE '+(stage+1)+' DE '+levels.length;
- $('title').textContent=free()?'Taller lliure':inPractice()?info.title:l.title;
+ const l=current();const info=isOptionalPractice()?(inExtension()?extensionCatalog:catalog).find(row=>row.id===l.id):null;
+ $('unit').textContent=free()?'TALLER OBERT':inExtensionLesson()?'AMPLIACIÓ · REPTE '+(l.index+1)+' DE '+extensionLessons.length:inPractice()?(inExtension()?'ESCALA I EQUIVALÈNCIA':'PRÀCTICA')+' · PÀGINA '+info.page+' · EXERCICI '+info.exercise:inArcLesson()?'REPTE D’EINA · ARC CAPAÇ':chapter(stage).toUpperCase()+' · REPTE '+(stage+1)+' DE '+levels.length;
+ $('title').textContent=free()?'Taller lliure':isOptionalPractice()?info.title:l.title;
  $('goal').textContent=free()?'Combina totes les eines que has guanyat. Afegeix punts lliures i prova les teves pròpies construccions.':l.goal;
- document.querySelector('.auto-note').hidden=free();$('hint').hidden=free();$('next').textContent=inArcLesson()?'Continua el curs':stage===7&&!earnedArc?'Repte de l’arc de 60°':stage===levels.length-1?'Obre el taller lliure':'Repte següent';
+ document.querySelector('.auto-note').hidden=free();$('hint').hidden=free();$('next').textContent=inExtensionLesson()?(l.index===extensionLessons.length-1?'Obre la pràctica del dossier':'Repte següent'):inArcLesson()?'Continua el curs':stage===7&&!earnedArc?'Repte de l’arc de 60°':stage===levels.length-1?'Obre el taller lliure':'Repte següent';
  status(done?successText():'',done);render();
 }
-function successText(){return inPractice()?'Repte de pràctica completat! '+(current().result?current().result+' ':'')+'No desbloqueja cap eina nova.':'Construcció correcta! Eina desbloquejada: '+T[current().reward].name+'.';}
+function successText(){return isOptionalPractice()?'Repte de pràctica completat! '+(current().result?current().result+' ':'')+'No desbloqueja cap eina nova.':'Construcció correcta! Eina desbloquejada: '+T[current().reward].name+'.';}
 function node(tag,attrs={},label=''){const e=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);if(label)e.textContent=label;return e;}
 function toolSymbol(key){
  const [result,guide,points]=symbols[key];
@@ -771,15 +781,29 @@ function renderPractice(){
  button.disabled=!board||!availablePractice(board);
 }
 function renderExtension(){
+ const route=$('extensionLevels');route.replaceChildren();
+ $('extensionProgress').textContent=extensionUnlocked+' / '+extensionLessons.length+' construccions bàsiques';
+ $('extensionProgressBar').max=extensionLessons.length;$('extensionProgressBar').value=extensionUnlocked;
+ for(const l of extensionLessons){
+  const button=htmlButton('',()=>{go(practiceIndex(l.id),true);if(matchMedia('(max-width:780px)').matches)$('extension').open=false;},{disabled:l.index>extensionUnlocked});
+  const no=document.createElement('b');no.textContent=l.index<extensionUnlocked?'✓':String(l.index+1).padStart(2,'0');
+  const label=document.createElement('span');label.textContent=l.title;
+  button.id='extension-level-'+l.index;button.append(no,label,toolSymbol(l.reward));
+  if(l.index<extensionUnlocked)button.classList.add('done');
+  if(inExtensionLesson()&&current().id===l.id)button.setAttribute('aria-current','step');
+  route.append(button);
+ }
+ $('resumeExtension').textContent=extensionUnlocked===0?'Comença l’itinerari':extensionUnlocked===extensionLessons.length?'Repassa l’última construcció':'Continua l’itinerari';
  const menu=$('extensionCatalog');menu.replaceChildren();
- $('extension').querySelector('summary').textContent='Escales, proporcions i equivalència · '+extensionIds.filter(id=>completedPractice.has(id)).length+'/'+extensionIds.length+' fets';
+ $('extension').querySelector('summary').textContent='Escales, proporcions i equivalència · '+extensionUnlocked+'/'+extensionLessons.length+' superats';
  for(const item of extensionCatalog){
   const option=document.createElement('option');
   option.value=item.id;option.textContent=(completedPractice.has(item.id)?'✓ ':'')+'P. '+item.page+' · '+item.exercise+' · '+item.title;menu.append(option);
  }
  if(extensionBoards[selectedExtension])menu.value=selectedExtension;
  const info=extensionCatalog.find(row=>row.id===menu.value);
- $('extensionInfo').textContent=info?(completedPractice.has(info.id)?'Ja l’has completat. El pots repetir. ':'Disponible des del principi. ')+'Totes les eines del curs són disponibles. Eines suggerides: '+info.tools.join(', ')+'.':'';
+ $('extensionPracticeProgress').textContent=extensionIds.filter(id=>completedPractice.has(id)).length+'/'+extensionIds.length+' exercicis fets';
+ $('extensionInfo').textContent=info?(completedPractice.has(info.id)?'Ja l’has completat. El pots repetir. ':'Disponible des del principi. ')+'Totes les eines del curs i les de l’ampliació que hagis guanyat són disponibles. Eines suggerides: '+info.tools.join(', ')+'.':'';
  $('openExtension').disabled=!info;
  $('backExtension').hidden=!inExtension();
 }
@@ -805,7 +829,7 @@ function renderControls(){
  const t=T[active];
  $('instruction').textContent=done?'Repte superat. Pots avançar o tornar-lo a fer.':askingForAngle?'Els traços formen dos angles. Tria quin vols copiar, o desfés la selecció i toca les dues branques al tauler.':t.name+': '+(active==='arc'&&arcSource?'Angle copiat: '+angleLabel(arcSource.deg)+'. ':'')+t.steps[picked.length]+(picked.length?' ('+picked.map(i=>name(objects.find(o=>o.id===i))).join(', ')+')':'');
  $('undo').disabled=done||(!history.length&&!picked.length);
- $('advance').hidden=!done||inPractice();
+ $('advance').hidden=!done||isOptionalPractice();
  const buttons=$('objects');buttons.replaceChildren();
  if(!done&&t.types&&!askingForAngle){const eligible=objects.filter(o=>accept(o,t.types[picked.length]));if(!eligible.length){buttons.textContent='Encara no hi ha cap element adequat per a aquest pas.';}
   eligible.forEach(o=>{const b=htmlButton(o.n,()=>select(o));b.id='obj-'+o.id;b.setAttribute('aria-label',({p:'Punt',c:'Circumferència',s:'Segment',l:'Recta',a:'Arc'}[o.k])+' '+o.n);b.setAttribute('aria-pressed',String(picked.includes(o.id)));buttons.append(b);});}
@@ -820,10 +844,11 @@ function create(out){
  if(objects.length>start){history.push(objects.length-start);return true;}
  return false;
 }
+const repeatAllowed=()=>T[active].repeatSegments&&T[active].types[picked.length]==='s';
 function select(o,tap=null){if(done)return;const t=T[active],need=t.types[picked.length];if(!accept(o,need))return;
  const stay=document.activeElement?.id==='obj-'+o.id;
  if(active==='arc'&&picked.length>=2&&!arcSource)return;
- if(picked.includes(o.id)){
+ if(picked.includes(o.id)&&!repeatAllowed()){
   if(active==='arc'){
    const i=picked.indexOf(o.id);picked=picked.slice(0,i);
    if(i<2){arcHits=arcHits.slice(0,i);arcChoices=[];arcSource=null;arcPreview=null;}
@@ -867,7 +892,7 @@ plane.addEventListener('click',e=>{
  if(done||panMode||(active==='arc'&&arcChoices.length>1&&!arcSource))return;const svg=$('plane');const m=svg.getScreenCTM();if(!m)return;const q=svg.createSVGPoint();q.x=e.clientX;q.y=e.clientY;const p=q.matrixTransform(m.inverse());if(p.x<0||p.x>W||p.y<0||p.y>H)return;
  if(active==='point'){placePoint(p);return;}
  const k=T[active].types[picked.length],tol=(k==='p'?19:13)/Math.abs(m.a);
- const cand=objects.filter(o=>accept(o,k)&&!picked.includes(o.id)).map(o=>[o,geomDist(o,p)]).sort((a,b)=>a[1]-b[1]);
+ const cand=objects.filter(o=>accept(o,k)&&(!picked.includes(o.id)||repeatAllowed())).map(o=>[o,geomDist(o,p)]).sort((a,b)=>a[1]-b[1]);
  if(cand.length&&cand[0][1]<=tol)select(cand[0][0],{point:p,deadZone:14/Math.abs(m.a)});
  else status(k==='p'?'Toca un punt marcat al tauler o selecciona’l per nom.':'Toca a prop d’un traç del tipus indicat o selecciona’l per nom.');
 });
@@ -911,26 +936,36 @@ function updateCompletion(){
   return false;
  }
  done=true;picked=[];
- if(inPractice())completedPractice.add(practiceId());
+ if(inExtensionLesson())extensionUnlocked=Math.max(extensionUnlocked,current().index+1);
+ else if(inPractice())completedPractice.add(practiceId());
  else if(inArcLesson()){
   earnedArc=true;
   const illustration={...state.illustration,id:++seq,n:'Arc de 60°'};
   objects.push(illustration);marks=[illustration.id];
  }else unlocked=Math.max(unlocked,stage+1);
  persist();status(successText(),true);render();
- const target=inPractice()?$('feedback'):$('next');
- if(inPractice())target.setAttribute('tabindex','-1');
+ const target=isOptionalPractice()?$('feedback'):$('next');
+ if(isOptionalPractice())target.setAttribute('tabindex','-1');
  target.focus({preventScroll:true});target.scrollIntoView({block:'nearest'});
  return true;
 }
-on('next',()=>go(inArcLesson()?Math.max(8,courseStage):stage===7&&!earnedArc?arcStage:stage+1,true));
+on('next',()=>{
+ if(inExtensionLesson()){
+  const idx=current().index+1;
+  if(idx<extensionLessons.length)go(practiceIndex(extensionLessons[idx].id),true);
+  else{$('extension').open=true;go(practiceIndex(extensionBoards[selectedExtension]?selectedExtension:extensionIds[0]),true);}
+ }else go(inArcLesson()?Math.max(8,courseStage):stage===7&&!earnedArc?arcStage:stage+1,true);
+});
 $('practiceCatalog').addEventListener('change',e=>{selectedPractice=e.target.value;persist();renderPractice();$('practiceCatalog').focus();});
 on('openPractice',()=>{if(practiceBoards[selectedPractice])go(practiceIndex(selectedPractice),true);});
 on('backCourse',()=>go(courseStage,true));
 $('extensionCatalog').addEventListener('change',e=>{selectedExtension=e.target.value;persist();renderExtension();$('extensionCatalog').focus();});
 on('openExtension',()=>{if(extensionBoards[selectedExtension])go(practiceIndex(selectedExtension),true);});
 on('backExtension',()=>go(courseStage,true));
+on('resumeExtension',()=>{go(practiceIndex(extensionLessons[Math.min(extensionUnlocked,extensionLessons.length-1)].id),true);if(matchMedia('(max-width:780px)').matches)$('extension').open=false;});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&picked.length){picked=[];resetArc();status();render(false);}});
 if(matchMedia('(max-width:780px)').matches)$('route').open=false;
-go(stage);
+if(saved.area==='extensionLesson'){$('extension').open=true;go(practiceIndex(extensionLessons[extensionStage].id));}
+else if(saved.area==='extensionPractice'&&extensionBoards[selectedExtension]){$('extension').open=true;go(practiceIndex(selectedExtension));}
+else go(stage);
 }

@@ -56,15 +56,19 @@ Els controls **−** i **+** ajusten el zoom. Amb **Mou el tauler**, pots arross
 
 ## Dossier 7 i 8 · Escales, proporcionalitat i equivalència
 
-L'apartat **Escales, proporcions i equivalència** conté 37 reptes digitals
-adaptats del dossier 7 i 8: els exercicis numerats, les onze fitxes de
+L'apartat **Escales, proporcions i equivalència** conté un itinerari
+de 10 construccions bàsiques i 37 reptes opcionals adaptats del dossier 7 i 8: els exercicis numerats, les onze fitxes de
 proporcionalitat de les dues pàgines escanejades i els reptes de transformacions.
 Els exercicis amb dos procediments o dues parts s'han separat perquè es
 puguin practicar tots dos. El tauler proporciona els segments de mostra i
 les figures necessàries; no incorpora el PDF original.
 
-- Totes les eines existents, inclòs el punt lliure i l'arc capaç, són accessibles
-  en aquest apartat encara que el curs tingui zero nivells superats.
+- Totes les 25 eines del curs original, inclòs el punt lliure i l'arc capaç,
+  són accessibles des del primer repte, encara que el curs original tingui
+  zero nivells superats. Cada construcció bàsica superada desbloqueja una
+  eina nova; a les pràctiques es poden emprar les eines ja guanyades.
+  Si es repassa un repte bàsic, només es poden fer servir les eines dels
+  reptes anteriors: la seva pròpia eina no pot resoldre'l.
 - Cada repte té pistes i es valida automàticament quan el resultat està construït.
   Els exercicis amb diverses solucions (per exemple un quadrat o rectangle
   equivalent) comproven les longituds, les àrees i la forma, en comptes de
@@ -74,12 +78,35 @@ les figures necessàries; no incorpora el PDF original.
   explícitament com a adaptació, amb AB = 20 m en una figura auxiliar
   a 1:100 per construir-la a 1:200. Les mostres gràfiques sense cotes han
   estat redibuixades a una mida adequada al tauler.
-- El progrés es desa per separat de l'itinerari i de la pràctica de triangles.
-  No es guanyen eines ni s'incrementa el progrés del curs.
+- El progrés de l'ampliació i el de la seva pràctica es desen per separat
+  del curs i del dossier de triangles. Els exercicis opcionals no desbloquegen
+  eines ni fan avançar l'itinerari. El progrés anterior es conserva.
+
+### Ordre de les construccions bàsiques
+
+| Repte | Eina que es guanya | Reutilització |
+| --- | --- | --- |
+| 1. Quart proporcional | Quart proporcional | Tercer proporcional, escales i àrees equivalents |
+| 2. Mitjana proporcional | Mitjana proporcional | Quadratura i teoremes del catet i de l'altura |
+| 3. Divisió proporcional | Divisió proporcional (dues parts) | Divisions successives i raons donades |
+| 4. Escala i contraescala | Escala i contraescala | Escales de reducció i ampliació |
+| 5. Divisió àuria | Secció àuria | Relació entre costat i diagonal del pentàgon |
+| 6. Pentàgon regular | Pentàgon regular a partir del costat | Polígons i equivalències |
+| 7. Simetria axial | Simetria axial d'un punt | Trapezis simètrics, recorreguts mínims |
+| 8. Triangle equivalent a un quadrilàter | Reducció a triangle | Equivalència de polígons convexos |
+| 9. Rectangle equivalent a un triangle | Rectangle equivalent | Transformació d'àrees |
+| 10. Quadrat equivalent a un rectangle | Quadrat equivalent | Quadratura de figures |
+
+Els 37 exercicis del dossier es mantenen com a pràctica complementària:
+les construccions repetides no donen lloc a eines redundants. Algunes
+eines admeten repetir un segment de mostra (per exemple, b dues vegades
+per calcular el tercer proporcional). A l'eina d'escala es tria la
+longitud patró, els dos segments de la raó, l'origen i la direcció.
 
 Proves del nou apartat:
 
     node tests/extension.cjs
+    node tests/extension-itinerary.cjs
 
 Les proves del dossier anterior i del curs continuen sent aplicables.
 
@@ -88,6 +115,11 @@ també es pot repetir la prova de mòbil (obertura dels 37 taulers i quatre
 construccions fetes amb la interfície real):
 
     node tests/mobile-extension.cjs
+    node tests/mobile-itinerary.cjs
+
+La segona prova resol els deu reptes bàsics amb les eines anteriors, verifica
+que es desbloquegen les deu eines noves, i comprova la persistència i la
+separació entre ambdós itineraris.
 
 Opcionalment, `COMPAS_URL` indica l'URL de prova i `CHROMIUM` el camí
 d'un executable Chromium alternatiu.
