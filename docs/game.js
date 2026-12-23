@@ -827,6 +827,7 @@ function renderControls(){
   choices.append(button);
  });
  const t=T[active];
+ for(const id of ['toolHelp','toolHelpCurrent'])$(id).setAttribute('aria-label','Ajuda de l’eina: '+t.name);
  $('instruction').textContent=done?'Repte superat. Pots avançar o tornar-lo a fer.':askingForAngle?'Els traços formen dos angles. Tria quin vols copiar, o desfés la selecció i toca les dues branques al tauler.':t.name+': '+(active==='arc'&&arcSource?'Angle copiat: '+angleLabel(arcSource.deg)+'. ':'')+t.steps[picked.length]+(picked.length?' ('+picked.map(i=>name(objects.find(o=>o.id===i))).join(', ')+')':'');
  $('undo').disabled=done||(!history.length&&!picked.length);
  $('advance').hidden=!done||isOptionalPractice();
@@ -926,6 +927,39 @@ plane.addEventListener('keydown',e=>{
  renderBoard();
 });
 on('undo',()=>{if(done)return;status();if(picked.length){picked.pop();if(active==='arc'&&picked.length<2){arcHits=arcHits.slice(0,picked.length);arcChoices=[];arcSource=null;arcPreview=null;}}else if(history.length){objects.splice(-history.pop());updateCompletion();}render(false);});
+// The help illustrations are independent of the current board. Opening and
+// closing the dialog does not alter selection, progress, history or viewport.
+const helpDialog=$('toolHelpDialog');
+let helpOpener=null;
+function openToolHelp(opener){
+ const h=toolHelp[active],t=T[active];if(!h||!t)return;
+ helpOpener=opener;
+ $('toolHelpTitle').textContent=t.name;
+ $('toolHelpDescription').textContent=h.description;
+ $('toolHelpProperty').textContent=h.property;
+ $('toolHelpDiagram').innerHTML=h.svg; // authored local SVG only
+ const list=$('toolHelpSteps');list.replaceChildren();
+ for(const step of t.steps){const li=document.createElement('li');li.textContent=step;list.append(li);}
+ if(!helpDialog.open){
+  if(typeof helpDialog.showModal==='function')helpDialog.showModal();
+  else helpDialog.setAttribute('open','');
+ }
+ $('closeToolHelp').focus();
+}
+function closeToolHelp(){
+ if(typeof helpDialog.close==='function')helpDialog.close();
+ else{helpDialog.removeAttribute('open');helpOpener?.focus();}
+}
+on('toolHelp',()=>openToolHelp($('toolHelp')));
+on('toolHelpCurrent',()=>openToolHelp($('toolHelpCurrent')));
+on('closeToolHelp',closeToolHelp);on('closeToolHelpBottom',closeToolHelp);
+helpDialog.addEventListener('cancel',e=>{e.preventDefault();closeToolHelp();});
+helpDialog.addEventListener('close',()=>{helpOpener?.focus({preventScroll:true});helpOpener=null;});
+helpDialog.addEventListener('click',e=>{
+ if(e.target!==helpDialog)return;
+ const b=helpDialog.getBoundingClientRect();
+ if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)closeToolHelp();
+});
 on('restart',()=>{addInitial();resetView();showLevel();});
 on('hint',()=>{if(free()||done)return;hintNo=Math.min(current().hints.length,hintNo+1);renderControls();});
 function updateCompletion(){
@@ -963,7 +997,7 @@ $('extensionCatalog').addEventListener('change',e=>{selectedExtension=e.target.v
 on('openExtension',()=>{if(extensionBoards[selectedExtension])go(practiceIndex(selectedExtension),true);});
 on('backExtension',()=>go(courseStage,true));
 on('resumeExtension',()=>{go(practiceIndex(extensionLessons[Math.min(extensionUnlocked,extensionLessons.length-1)].id),true);if(matchMedia('(max-width:780px)').matches)$('extension').open=false;});
-addEventListener('keydown',e=>{if(e.key==='Escape'&&picked.length){picked=[];resetArc();status();render(false);}});
+addEventListener('keydown',e=>{if(!helpDialog.open&&e.key==='Escape'&&picked.length){picked=[];resetArc();status();render(false);}});
 if(matchMedia('(max-width:780px)').matches)$('route').open=false;
 if(saved.area==='extensionLesson'){$('extension').open=true;go(practiceIndex(extensionLessons[extensionStage].id));}
 else if(saved.area==='extensionPractice'&&extensionBoards[selectedExtension]){$('extension').open=true;go(practiceIndex(selectedExtension));}

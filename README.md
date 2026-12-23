@@ -123,3 +123,27 @@ separació entre ambdós itineraris.
 
 Opcionalment, `COMPAS_URL` indica l'URL de prova i `CHROMIUM` el camí
 d'un executable Chromium alternatiu.
+
+## Ajuda contextual de les eines
+
+En seleccionar una eina, el botó **? Ajuda** obre una finestra amb:
+
+- una explicació del que construeix l'eina i de la propietat geomètrica;
+- una il·lustració independent del repte, amb dades inicials, traços
+  auxiliars i resultat diferenciats;
+- la seqüència d'elements que cal seleccionar.
+
+Hi ha ajuda per a les 35 eines dels dos itineraris. Al mòbil també hi ha
+una drecera **? Què fa?** al costat de les instruccions. Es pot tancar
+amb el botó de retorn, la creueta o Esc. Obrir o tancar l'ajuda no esborra
+els traços, la selecció en curs ni el progrés; les pistes del repte
+continuen sent una funció separada.
+
+Les il·lustracions vectorials són a `docs/tool-help.js`, sense recursos
+externs. Proves:
+
+    node tests/tool-help.cjs
+    node tests/mobile-tool-help.cjs
+
+La segona necessita Playwright/Chromium i el servidor local de prova, com
+les altres proves de navegador.
