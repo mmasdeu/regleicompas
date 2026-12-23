@@ -150,7 +150,7 @@ les altres proves de navegador.
 
 ## Interseccions automàtiques
 
-Cada recta, segment, circumferència o arc creat per una eina genera
+Amb **Interseccions automàtiques** activat (valor per defecte), cada recta, segment, circumferència o arc creat per una eina genera
 automàticament els punts de tall amb els traços existents i els altres
 traços de la mateixa construcció. Es respecta el tram de cada segment o
 arc i no es dupliquen punts. Els punts de tall són seleccionables com
@@ -161,6 +161,11 @@ aquests punts.
 **Desfés** elimina en un mateix pas el traç i els punts generats a partir seu.
 L'eina **Intersecció** continua disponible per marcar les interseccions
 entre dades inicials: així obrir un repte no el resol per endavant.
+
+El commutador es troba al costat dels controls del tauler. Desactiva’l
+per marcar manualment els nous punts de tall amb l’eina Intersecció.
+El canvi afecta només les construccions posteriors, conserva els punts
+ja creats i la selecció en curs, i queda desat al navegador.
 
     node tests/automatic-intersections.cjs
     node tests/mobile-auto-intersections.cjs

@@ -68,10 +68,11 @@ function valid(o){return o&&(o.k==='p'? Number.isFinite(o.x)&&Number.isFinite(o.
 // existing traces and with earlier traces from the same action. One point at
 // each position, including points already marked by the tool. Given/given
 // intersections remain explicit, so opening a board does not solve a challenge.
-function constructionOutputs(existing,requested){
+function constructionOutputs(existing,requested,autoIntersections=true){
  const added=[];
  const append=o=>{if(valid(o)&&!existing.some(q=>same(q,o))&&!added.some(q=>same(q,o)))added.push(o);};
  for(const o of requested)append(o);
+ if(!autoIntersections)return added;
  const newTraces=added.filter(o=>o.k!=='p');
  const traces=existing.filter(o=>o.k!=='p'&&valid(o));
  for(const trace of newTraces){
@@ -178,16 +179,16 @@ const either=(given,options)=>({given,answers:options,need:options[0].length,che
 const levels=[
 construct('La mediatriu','Construeix la mediatriu del segment AB amb el regle i el compàs.','med',[
  'Amb el compàs, traça una circumferència de centre A que passi per B.',
- 'Traça la circumferència de centre B que passa per A. Els dos punts de tall apareixeran automàticament.',
+ 'Traça la circumferència de centre B que passa per A. Si cal, marca els dos punts de tall amb Intersecció.',
  'Uneix els dos punts de tall amb l’eina Recta. Són equidistants d’A i de B.'
 ],()=>{const [a,b]=AB();return fixed([a,b,seg(a,b,'AB')],[med(a,b)]);}),
 construct('El punt mitjà','Marca el punt mitjà del segment AB. Ara ja tens l’eina Mediatriu.','mid',[
  'Aplica Mediatriu als extrems A i B.',
- 'El punt de tall de la mediatriu amb el segment AB apareix automàticament: és el punt mitjà.'
+ 'El punt de tall de la mediatriu amb el segment AB és el punt mitjà. Marca’l amb Intersecció si cal.'
 ],()=>{const a=G(225,201,'A'),b=G(490,309,'B');return fixed([a,b,seg(a,b,'AB')],[mid(a,b)]);}),
 construct('Perpendicular per un punt','Traça la perpendicular a la recta r que passa pel punt exterior P.','perp',[
  'Traça una circumferència de centre P que passi per A. Talla r en dos punts, un dels quals és A.',
- 'Els dos punts de tall apareixen automàticament. La seva mediatriu passa per P i és perpendicular a r.'
+ 'Marca els dos punts de tall amb Intersecció si cal. La seva mediatriu passa per P i és perpendicular a r.'
 ],()=>{const a=G(220,305,'A'),p=G(343,181,'P'), l=line(a,pt(560,324),'r');return fixed([a,p,l],[perp(l,p)]);}),
 construct('Paral·lela per un punt','Traça per P una recta paral·lela a r.','parallel',[
  'Construeix una perpendicular a r per P.',
@@ -290,7 +291,7 @@ function angleSample(deg,x=608,y=142,label='α'){
 const pTriangle=(variant=0)=>variant===1?[G(174,245,'A'),G(380,228,'B'),G(458,106,'C')]:[G(178,349,'A'),G(525,347,'B'),G(300,144,'C')];
 practice('p01-01',2,'Traça les tres mitjanes del triangle i marca el baricentre.',[
  'Troba el punt mitjà de cada costat.',
- 'Uneix cada vèrtex amb el punt mitjà del costat oposat. El punt comú apareix automàticament.'
+ 'Uneix cada vèrtex amb el punt mitjà del costat oposat. Marca el punt comú amb Intersecció si cal.'
 ],()=>{const [a,b,c]=pTriangle(),m=[seg(a,mid(b,c)),seg(b,mid(a,c)),seg(c,mid(a,b))];return picks([a,b,c,...sides(a,b,c)],m,first(m[0],m[1]));});
 practice('p01-02',5,'Traça les tres bisectrius interiors, marca l’incentre i construeix la circumferència inscrita.',[
  'Fes les bisectrius triant primer el vèrtex i després un punt de cada costat.',
@@ -645,6 +646,7 @@ const NS='http://www.w3.org/2000/svg';
 const key='compas-progress-v1';
 function readSave(){try{const p=JSON.parse(localStorage.getItem(key));return p&&typeof p==='object'?p:{};}catch{return {};}}
 const saved=readSave();
+let autoIntersections=saved.autoIntersections!==false;
 let unlocked=Number.isInteger(saved.unlocked)?Math.min(levels.length,Math.max(0,saved.unlocked)):0;
 let stage=Math.min(unlocked,Number.isInteger(saved.stage)?Math.max(0,saved.stage):unlocked), state, objects, active, picked, marks, hintNo, done, history, seq;
 let sessions={};
@@ -674,7 +676,7 @@ const free=()=>stage===levels.length;
 let selectedPractice=String(saved.selectedPractice||Object.keys(practiceBoards)[0]||'');
 let selectedExtension=String(saved.selectedExtension||extensionIds[0]||'');
 let extensionStage=Number.isInteger(saved.extensionStage)?clamp(saved.extensionStage,0,Math.min(extensionUnlocked,extensionLessons.length-1)):Math.min(extensionUnlocked,extensionLessons.length-1);
-function persist(){try{localStorage.setItem(key,JSON.stringify({unlocked,stage:courseStage,earnedArc,practice:[...completedPractice],selectedPractice,selectedExtension,extensionUnlocked,extensionStage,area:inExtensionLesson()?'extensionLesson':inExtension()?'extensionPractice':'course'}));}catch{/* File views and private tabs can disable storage. */}}
+function persist(){try{localStorage.setItem(key,JSON.stringify({unlocked,stage:courseStage,earnedArc,autoIntersections,practice:[...completedPractice],selectedPractice,selectedExtension,extensionUnlocked,extensionStage,area:inExtensionLesson()?'extensionLesson':inExtension()?'extensionPractice':'course'}));}catch{/* File views and private tabs can disable storage. */}}
 T.point=tool('Punt lliure','',['Toca el tauler per posar un punt. Amb el teclat, enfoca el tauler, mou el cursor amb les fletxes i prem Retorn.'],()=>[]);
 const chapter=i=>i<5?'Fonaments':i<12?'Polígons i llocs geomètrics':i<15?'Tangències i potència':'Còniques';
 const activeTools=()=>{
@@ -851,7 +853,13 @@ function renderExtension(){
  $('backExtension').hidden=!inExtension();
 }
 function accept(o,k){return k==='t'?o.k!=='p':k==='l'?isLine(o):o.k===k;}
+function renderIntersectionMode(){
+ $('autoIntersections').checked=autoIntersections;
+ const note=autoIntersections?'Els punts de tall dels nous traços apareixen automàticament.':'Marca els punts de tall amb l’eina Intersecció.';
+ if($('intersectionNote').textContent!==note)$('intersectionNote').textContent=note;
+}
 function renderControls(){
+ renderIntersectionMode();
  const g=$('tools');g.replaceChildren();
  const avail=activeTools();$('toolCount').textContent=avail.length+' disponibles';
  avail.forEach(k=>{const b=htmlButton(T[k].name,()=>choose(k),{disabled:done});b.prepend(toolSymbol(k));b.id='tool-'+k;b.setAttribute('aria-pressed',String(k===active));g.append(b);});
@@ -884,7 +892,7 @@ function render(full=true){if(full){renderRoute();renderPractice();renderExtensi
 function choose(k){if(done||!activeTools().includes(k))return;const keep=document.activeElement?.id==='tool-'+k;active=k;picked=[];resetArc();keyboardPoint=null;panMode=false;drag=null;updateViewport();status();render(false);if(keep)$('tool-'+k)?.focus();}
 function create(out){
  const start=objects.length;
- for(const o of constructionOutputs(objects,out))objects.push({...o,n:o.freeSeed?'U₁':nextName(o),id:++seq,initial:false});
+ for(const o of constructionOutputs(objects,out,autoIntersections))objects.push({...o,n:o.freeSeed?'U₁':nextName(o),id:++seq,initial:false});
  if(objects.length>start){history.push(objects.length-start);return true;}
  return false;
 }
@@ -1002,6 +1010,10 @@ helpDialog.addEventListener('click',e=>{
  if(e.target!==helpDialog)return;
  const b=helpDialog.getBoundingClientRect();
  if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)closeToolHelp();
+});
+$('autoIntersections').addEventListener('change',e=>{
+ autoIntersections=e.target.checked;
+ persist();renderIntersectionMode();
 });
 on('restart',()=>{addInitial();resetView();showLevel();});
 on('hint',()=>{if(free()||done)return;hintNo=Math.min(current().hints.length,hintNo+1);renderControls();});

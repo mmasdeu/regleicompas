@@ -70,3 +70,11 @@
 }
 
 .ptlabel.automatic-label{font-size:17px;font-weight:650;opacity:.82}.point.automatic:not(.win):not(.selected){stroke-width:1.35}.legend .automatic-note{flex-basis:100%;font-weight:550;font-size:.77rem;color:var(--muted)}
+
+.intersection-toggle{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin-left:auto;padding:4px 8px;font-size:.84rem;font-weight:650;cursor:pointer}
+.intersection-toggle input{appearance:none;flex:none;width:38px;height:22px;margin:0;border:1px solid #6b8198;border-radius:20px;background:#d6e0e8;position:relative;cursor:pointer}
+.intersection-toggle input::before{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #172a4350;transition:transform .15s}
+.intersection-toggle input:checked{background:#264ac1;border-color:#264ac1}
+.intersection-toggle input:checked::before{transform:translateX(16px)}
+.intersection-toggle input:focus-visible{outline:3px solid #6c63ff;outline-offset:3px}
+@media(max-width:780px){.intersection-toggle{margin-left:0}}
